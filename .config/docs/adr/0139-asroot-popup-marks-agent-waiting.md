@@ -18,7 +18,7 @@ Measured against herdr 0.9.5 and Claude Code 2.1.322 on 2026-11-27:
 
 ## Decision
 
-`sudo-askpass` writes `$XDG_RUNTIME_DIR/asroot-waiting/<HERDR_PANE_ID>` holding its PID while a herdr popup is open; readers trust it only while that PID lives.
+The popup itself writes `$XDG_RUNTIME_DIR/asroot-waiting/<HERDR_PANE_ID>` holding its own PID while it is open; readers trust it only while that PID lives, so a popup that never started or died leaves no marker even while the waiting helper runs out its timeout.
 
 - Pi: the `asroot-waiting` extension watches the flag and emits `herdr:blocked`, the channel pi's herdr integration already serves for ask_user and permission dialogs.
 - Claude: the statusline entry `statusline-refresh.sh`, rerun every second, prints `asroot: password in the sudo popup` while the flag is live, and reruns `statusline.sh` only when the input changed beyond the duration.
