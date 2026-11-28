@@ -14,9 +14,9 @@ Bursts of agent root calls (package installs, service edits) meant typing the pa
 
 - Opening is approved through the normal `asroot` path (pkexec dialog or sudo popup), so an agent cannot grant itself the window.
 - In the sudo-askpass popup of an agent's command, Ctrl+Y at any point while typing the password toggles a 5-minute window along with the command shown (the prompt line says so).
-  The popup only sends `SIGUSR1` to `asroot`, sudo's parent (checked against `/proc`), which bash holds until sudo returns; no file, and the password goes to sudo once, as usual.
+  The popup only sends `SIGUSR1` (Ctrl+Y) or `SIGUSR2` (plain answer) to `asroot`, sudo's parent (checked against `/proc`), which bash holds until sudo returns; no file, and the password goes to sudo once, as usual.
   After the command succeeds, `asroot` itself runs `sudo -n asroot-yolo-grant` on the credentials its own sudo just cached (the cache is keyed to asroot's pid), and prints the result on stderr.
-  A `--yolo` call, a bare `sudo -A`, or a command that failed or ran past two minutes (the cache may have lapsed, and a probe would reach PAM) opens nothing.
+  A `--yolo` call, a bare `sudo -A`, or a command that failed opens nothing; a plain answer in a later popup (sudo re-asks after a mistyped password) cancels an earlier Ctrl+Y (`SIGUSR2`).
   The polkit dialog at the desk takes no extra key, so there the window comes only from `asroot --yolo`.
 - The root side is `/usr/local/sbin/asroot-yolo-grant <secs> <user>`, a root-owned copy installed by the `asroot-yolo-grant` bootstrap step, so the path the person approves cannot be edited by the user. It grants only the approving caller.
 - The grant is `/etc/sudoers.d/zz-yolo` (`NOPASSWD: ALL` for the user, with `NOTAFTER` at the expiry, so sudo ends it even if the timer never ran) plus `/run/asroot-yolo` holding the expiry epoch.

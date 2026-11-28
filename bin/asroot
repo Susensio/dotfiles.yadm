@@ -25,6 +25,8 @@ done
 [[ -n "$yolo" || $# -gt 0 ]] || { echo "usage: asroot [-m <why>] <command> [args...] | asroot --yolo [N[s|m]|off]" >&2; exit 2; }
 # A leading option would reach sudo or pkexec itself (-s, -u, -E) and run something other than the command shown.
 [[ -n "$yolo" || "$1" != -* ]] || { echo "asroot: the command must not start with '-': $1" >&2; exit 2; }
+# VAR=value first is sudo's environment injection (SETENV is implied by ALL), not a harmless shell assignment.
+[[ -n "$yolo" || ! "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || { echo "asroot: the command must not start with VAR=value: $1" >&2; exit 2; }
 # sudo-askpass reads it from sudo's environment, which sudo's env_reset keeps from the command.
 export ASROOT_REASON="$reason"
 
@@ -85,18 +87,20 @@ fi
 # Ctrl+Y in the popup only signals here. After the command succeeds, this process opens the window
 # on the credentials its own sudo just cached, so the password is entered once and never replayed.
 yolo_asked=0
-trap 'yolo_asked=1' USR1   # sudo-askpass signals its grandparent, held by bash until sudo returns
+# sudo-askpass signals its grandparent, held by bash until sudo returns: USR1 for a Ctrl+Y answer, USR2 for a plain
+# one, so the last popup wins when sudo retries after a mistyped password.
+trap 'yolo_asked=1' USR1
+trap 'yolo_asked=0' USR2
 export ASROOT_PID=$$ ASROOT_YOLO_SECS=$YOLO_CTRL_Y_SECS
-start=$SECONDS
 approved "$@"
 rc=$?
 if (( yolo_asked )); then
-  # Past sudo's credential timeout a probe would reach PAM and could count as a failed login.
-  if (( rc == 0 && SECONDS - start < 120 )) && [[ -x "$YOLO_GRANT" ]] &&
+  # `sudo -n` never reaches PAM without a cached approval (noninteractive_auth is off), so a lapsed one just fails.
+  if (( rc == 0 )) && [[ -x "$YOLO_GRANT" ]] &&
     /usr/bin/sudo -n -- "$YOLO_GRANT" "$YOLO_CTRL_Y_SECS" "$(id -un)" 2>/dev/null; then
     echo "asroot: yolo open for $((YOLO_CTRL_Y_SECS / 60))m" >&2
   else
-    echo "asroot: yolo not opened (the command failed or ran long); run asroot --yolo" >&2
+    echo "asroot: yolo not opened (the command failed or its approval lapsed); run asroot --yolo" >&2
   fi
 fi
 exit $rc

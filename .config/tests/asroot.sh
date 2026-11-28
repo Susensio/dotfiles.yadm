@@ -23,6 +23,10 @@ ok "sudo option stays visible" "-s rm x" "$(show -A -s rm x)"
 ok "-c script block" $'bash -c\necho hi; id' "$(show -A -- bash -c 'echo hi; id')"
 ok "-c with extra arg stays quoted" "bash -c 'echo hi' extra" "$(show -A -- bash -c 'echo hi' extra)"
 ok "bidi dropped" "echo 'xy'" "$(show -A -- echo $'x\xe2\x80\xaey')"
+ok "control char in -c script replaced" $'bash -c\na?b' "$(show -A -- bash -c $'a\eb')"
+ok "dollar, glob and tilde quoted" "echo '\$HOME' '*' '~'" "$(show -A -- echo '$HOME' '*' '~')"
+ok "C1 control shown as an escape" "echo \$'\\302\\233'" "$(show -A -- echo $'\xc2\x9b')"
+ok "C1 control dropped from a script block" $'bash -c\nab' "$(show -A -- bash -c $'a\xc2\x9bb')"
 ok "no argv" "(command unknown)" "$(show)"
 
 # --- asroot: option rejection and the Ctrl+Y window, with a stub sudo -----------------------
@@ -31,7 +35,8 @@ cat >"$T/sudo" <<'EOF'
 # -n: the post-command grant probe; -A: the approval, which signals asroot (its parent) when MARK=1.
 if [[ "$1" == -n ]]; then echo grant >>"$LOG"; exit 0; fi
 shift 2
-[[ "${MARK:-}" == 1 ]] && kill -USR1 "$PPID"
+[[ "${MARK:-}" == 1 || "${MARK:-}" == 2 ]] && kill -USR1 "$PPID"
+[[ "${MARK:-}" == 2 ]] && sleep 0.2 && kill -USR2 "$PPID"   # a retry popup answered without Ctrl+Y
 "$@"
 EOF
 chmod +x "$T/sudo"
@@ -42,6 +47,8 @@ grants() { [[ -f "$T/log" ]] && wc -l <"$T/log" || echo 0; }
 
 ok "leading option rejected" $'asroot: the command must not start with \'-\': -s\nrc=2' "$("$ASROOT" -s rm x 2>&1; echo "rc=$?")"
 ok "option after -- rejected" $'asroot: the command must not start with \'-\': -u\nrc=2' "$("$ASROOT" -- -u root id 2>&1; echo "rc=$?")"
+ok "VAR=value first rejected" $'asroot: the command must not start with VAR=value: LD_PRELOAD=/x.so\nrc=2' "$("$ASROOT" LD_PRELOAD=/x.so true 2>&1; echo "rc=$?")"
+ok "--yolo out of range" $'asroot: --yolo takes 1s to 60m, or off\nrc=2' "$("$ASROOT" --yolo 61m 2>&1; echo "rc=$?")"
 rm -f "$T/log"
 ok "no Ctrl+Y: no grant" "rc=0" "$(run MARK=0 "$T/asroot" true)"
 ok "no Ctrl+Y: grant calls" 0 "$(grants)"
@@ -49,6 +56,8 @@ ok "Ctrl+Y and success: window" $'asroot: yolo open for 5m\nrc=0' "$(run MARK=1 
 ok "Ctrl+Y and success: grant calls" 1 "$(grants)"
 ok "Ctrl+Y but failure: exit code kept, no window" 7 "$(run MARK=1 "$T/asroot" sh -c 'exit 7' | sed -n 's/^rc=//p')"
 ok "Ctrl+Y but failure: grant calls" 1 "$(grants)"
+ok "Ctrl+Y then a later plain answer: no window" "rc=0" "$(run MARK=2 "$T/asroot" true)"
+ok "plain answer last: grant calls unchanged" 1 "$(grants)"
 
 # --- popup parent: arguments handed to the popup, and the Ctrl+Y signal ---------------------
 cat >"$T/bin/tmux" <<'EOF'
@@ -81,6 +90,7 @@ chmod +x "$T/bin/herdr"
 # outer plays asroot (a trap on USR1), its child plays sudo, whose child is the helper
 cat >"$T/outer.sh" <<'EOF'
 trap 'echo got-usr1' USR1
+trap 'echo got-usr2' USR2
 export ASROOT_PID=${FAKE_PID:-$$} ASROOT_YOLO_SECS=300
 bash -c "bash $ASKPASS | sed 's/^/pw=/'; true"
 EOF
@@ -89,7 +99,8 @@ parent() {
   env -u HERDR_PANE_ID -u HERDR_SOCKET_PATH XDG_RUNTIME_DIR="$T/rt" PATH="$T/bin:$PATH" TMUX=x TMUX_PANE=%1 LOG="$T/log" \
     SUDO_ASKPASS_TIMEOUT=5 ASKPASS="$ASKPASS" timeout 20 env "$@" bash "$T/outer.sh" 2>&1
 }
-ok "ok answer: password out, no signal" "pw=pw1" "$(parent ANSWER='ok pw1')"
+ok "ok answer: password out, plain-answer signal" $'pw=pw1\ngot-usr2' "$(parent ANSWER='ok pw1' | sort -r)"
+ok "cancel: no password" "" "$(parent ANSWER=cancel)"
 ok "yolo answer: password out, signal" $'pw=pw2\ngot-usr1' "$(parent ANSWER='yolo pw2' | sort -r)"
 parent ANSWER='ok p' >/dev/null
 args=$(<"$T/log.args")
@@ -98,7 +109,7 @@ ok "reply path passed once" 1 "$(grep -c '^SUDO_ASKPASS_REPLY=' <<<"$args")"
 ok "Ctrl+Y offered to asroot's sudo" 1 "$(grep -c '^SUDO_ASKPASS_YOLO_SECS=300$' <<<"$args")"
 # The herdr path adds the waiting-flag argument, the one that once glued itself to the reply path.
 parent_herdr() { parent HERDR_PANE_ID=w1:p1 HERDR_BIN_PATH="$T/bin/herdr" "$@"; }
-ok "herdr path: password out" "pw=pw3" "$(parent_herdr ANSWER='ok pw3')"
+ok "herdr path: password out" $'pw=pw3\ngot-usr2' "$(parent_herdr ANSWER='ok pw3' | sort -r)"
 args=$(<"$T/log.args")
 ok "herdr path: every argument is KEY=VALUE" 0 "$(grep -vc '^SUDO_ASKPASS_[A-Z_]*=' <<<"$args")"
 ok "herdr path: reply and flag passed once each" "1 1" "$(grep -c '^SUDO_ASKPASS_REPLY=' <<<"$args") $(grep -c '^SUDO_ASKPASS_FLAG=.*/asroot-waiting/w1:p1$' <<<"$args")"
@@ -115,6 +126,8 @@ if not os.path.exists(fifo): os.mkfifo(fifo)
 rf = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)
 env = dict(os.environ, SUDO_ASKPASS_REPLY=fifo, SUDO_ASKPASS_CMD=base64.b64encode(b"echo hi").decode(),
            SUDO_ASKPASS_YOLO_SECS="300")
+flag = os.environ.get("TFLAG")
+if flag: env["SUDO_ASKPASS_FLAG"] = flag
 pid, fd = pty.fork()
 if pid == 0: os.execvpe("bash", ["bash", askpass, "--prompt"], env)
 def drain():
@@ -124,6 +137,7 @@ def drain():
         except OSError: break
     return out
 drain(); time.sleep(1)  # the popup drops keys typed before it appeared
+during = os.path.exists(flag) and open(flag).read().strip() == str(pid) if flag else None
 out = b""
 for chunk in keys.encode().decode("unicode_escape").encode("latin-1").split(b"|"):
     os.write(fd, chunk); time.sleep(0.15); out += drain()
@@ -131,11 +145,14 @@ time.sleep(0.3)
 try: print(os.read(rf, 100).decode().strip())
 except BlockingIOError: print("none")
 print(out.count(b"\r\x1b[K"), "redraws")
+if flag: print("flag during:", during, "after:", os.path.exists(flag))
 EOF
 }
 # The prompt is drawn once on entry and once per toggle, never per key; each draw clears two lines.
 ok "Ctrl+Y anywhere, backspace" $'yolo abd\n4 redraws' "$(ptyrun 'ab|\x19|c|\x7f|d|\r')"
 ok "arrow and delete keys swallowed" $'ok abc\n2 redraws' "$(ptyrun 'ab|\x1b[3~|\x1b[A|c|\r')"
+mkdir -p "$T/rt/asroot-waiting"
+ok "waiting flag lives with the popup" $'cancel\n2 redraws\nflag during: True after: False' "$(TFLAG="$T/rt/asroot-waiting/w1:p1" ptyrun '\x03')"
 ok "Ctrl+C refuses" $'cancel\n2 redraws' "$(ptyrun '\x03')"
 
 ((fails == 0)) && echo "asroot: $n checks passed" || { echo "asroot: $fails of $n checks failed"; exit 1; }

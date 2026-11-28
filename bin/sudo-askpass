@@ -24,7 +24,6 @@ if [[ "${1:-}" == --prompt ]]; then
     (while kill -0 "$SUDO_ASKPASS_PID" 2>/dev/null; do sleep 1; done; kill -TERM $$) 2>/dev/null &
 
   B=$'\e[1m' D=$'\e[2m' Y=$'\e[33m' G=$'\e[32m' Bl=$'\e[34m' Rd=$'\e[1;31m' Rv=$'\e[7m' X=$'\e[0m'
-  MAXROWS=12
   W=$(($(tput cols 2>/dev/null || echo 80) - 2))
   agent="${SUDO_ASKPASS_AGENT:-agent}" host="${SUDO_ASKPASS_HOST:-?}" cwd="${SUDO_ASKPASS_CWD:-?}"
   # Base64 because herdr's --env cannot carry the command's newlines.
@@ -36,6 +35,11 @@ if [[ "${1:-}" == --prompt ]]; then
     printf ' %s▎ The agent gave no reason.%s\n' "$D" "$X"
   fi
   printf '\n'
+  # Rows left for the command after the chrome (header, reason, hint, status, prompt): on a small terminal the
+  # top would scroll off, so the command pages (Tab) sooner. 12 at most, 3 at least.
+  MAXROWS=$(($(tput lines 2>/dev/null || echo 24) - 9 - $(fold -s -w $((W - 4)) <<<"${SUDO_ASKPASS_REASON:-x}" | wc -l)))
+  ((MAXROWS > 12)) && MAXROWS=12
+  ((MAXROWS < 3)) && MAXROWS=3
   # Wrap before colouring. Folding at W-4 with a pad 4 short of the prompt keeps line one within W,
   # and later lines (3 hang spaces + show_cmd's 1) within W as well.
   plen=$((${#agent} + ${#host} + ${#cwd} + 10))
@@ -122,7 +126,7 @@ herdr="${HERDR_BIN_PATH:-}"
 [[ -x "$herdr" ]] || herdr="$(command -v herdr || true)"
 
 # Bidi controls and zero-width characters reorder or hide text, so they go too.
-strip_uni() { LC_ALL=C sed -E 's/\xe2\x80[\x8b-\x8f\xaa-\xae]|\xe2\x81[\xa6-\xa9]|\xef\xbb\xbf//g'; }
+strip_uni() { LC_ALL=C sed -E 's/\xe2\x80[\x8b-\x8f\xaa-\xae]|\xe2\x81[\xa6-\xa9]|\xef\xbb\xbf|\xc2[\x80-\x9f]//g'; }
 # Control characters go, so no text can redraw the popup around it; newlines become spaces.
 clean() { printf '%s' "$1" | tr -d '\000-\011\013-\037\177' | tr '\n' ' ' | strip_uni | cut -c "1-$2"; }
 
@@ -131,7 +135,7 @@ clean() { printf '%s' "$1" | tr -d '\000-\011\013-\037\177' | tr '\n' ' ' | stri
 # a control character shows as $'\t', and any other sudo option shows as part of the command.
 # One argument as typed: bare when plain, else single-quoted, else $'...' when it holds control characters.
 quote_arg() {
-  if [[ "$1" =~ ^[][A-Za-z0-9_./:=@%+,^~-]+$ ]]; then printf '%s' "$1"
+  if [[ "$1" =~ ^[A-Za-z0-9_./:=@%+,-]+$ ]]; then printf '%s' "$1"
   elif [[ "$1" != *[[:cntrl:]]* ]]; then printf "'%s'" "${1//\'/\'\\\'\'}" | strip_uni
   else printf '%q' "$1" | strip_uni; fi
 }
@@ -196,7 +200,8 @@ exec 3<>"$dir/reply"
 c_title="$(clean "$title" 70)" c_reason="$(clean "${ASROOT_REASON:-}" 300)" c_agent="$(clean "${harness:-agent}" 20)"
 c_host="$(clean "$(</proc/sys/kernel/hostname)" 30)" c_cwd="$(clean "$cwd" 50)"
 yolo_arg=()
-# Offered only when sudo's parent is the asroot that named itself, so a bare `sudo -A` never gets Ctrl+Y.
+# Offered only when sudo's parent is the asroot that named itself. This is a courtesy, not a boundary: a script
+# that exports the same variables gets the offer, but it already holds the approval the window rides on (ADR-0137).
 asroot_pid=""
 if [[ "${ASROOT_PID:-}" =~ ^[0-9]+$ && "${ASROOT_YOLO_SECS:-}" =~ ^[0-9]+$ ]] &&
   [[ "$(awk '/^PPid:/ {print $2}' /proc/$PPID/status 2>/dev/null)" == "$ASROOT_PID" ]]; then
@@ -269,7 +274,11 @@ fi
 
 IFS= read -r -t "$timeout" reply <&3 || exit 1
 case "$reply" in
-  "ok "*) printf '%s\n' "${reply#ok }" ;;
+  "ok "*)
+    # The last answer wins: sudo re-asks after a mistyped password, and this one may not have asked for the window.
+    [[ -z "$asroot_pid" ]] || kill -USR2 "$asroot_pid" 2>/dev/null
+    printf '%s\n' "${reply#ok }"
+    ;;
   "yolo "*)
     # A request, not a grant: asroot still needs this approval's cached credentials to act on it.
     [[ -z "$asroot_pid" ]] || kill -USR1 "$asroot_pid" 2>/dev/null

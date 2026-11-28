@@ -19,7 +19,10 @@ export default function (pi) {
 
 	function popupOpen(): boolean {
 		try {
-			process.kill(Number(fs.readFileSync(flag, "utf8").trim()), 0);
+			// An empty or partial flag reads as 0, and kill(0, 0) succeeds on our own process group.
+			const pid = Number(fs.readFileSync(flag, "utf8").trim());
+			if (!(pid > 1)) return false;
+			process.kill(pid, 0);
 			return true;
 		} catch {
 			return false;
