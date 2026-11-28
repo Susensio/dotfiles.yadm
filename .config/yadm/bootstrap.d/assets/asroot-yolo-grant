@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Root side of `asroot --yolo`, installed root-owned so the path the person approves cannot be edited
+# by the user (docs/adr/0137-asroot-yolo-window.md). `asroot-yolo-grant <secs> <user>`; 0 secs closes.
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+YOLO_FLAG=/run/asroot-yolo   # expiry epoch, a hint for asroot; the sudoers drop-in is the grant
+grant=/etc/sudoers.d/zz-yolo
+
+(( EUID == 0 )) || { echo "asroot-yolo-grant: runs as root" >&2; exit 2; }
+secs="${1:-}" user="${2:-}"
+[[ "$secs" =~ ^[0-9]+$ ]] && secs=$((10#$secs)) && (( secs <= 3600 )) && [[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] &&
+  id -u "$user" >/dev/null 2>&1 || { echo "usage: asroot-yolo-grant <0-3600> <user>" >&2; exit 2; }
+# Only the user who approved can be granted: sudo names the caller, pkexec its uid.
+caller="${SUDO_USER:-}"
+[[ -n "$caller" || -z "${PKEXEC_UID:-}" ]] || caller="$(id -nu "$PKEXEC_UID" 2>/dev/null)"
+[[ -n "$caller" && "$caller" == "$user" && "$user" != root ]] ||
+  { echo "asroot-yolo-grant: <user> must be the approving, non-root caller" >&2; exit 2; }
+
+systemctl stop asroot-yolo.timer asroot-yolo.service 2>/dev/null
+systemctl reset-failed asroot-yolo.timer asroot-yolo.service 2>/dev/null
+rm -f "$grant" "$grant.tmp" "$YOLO_FLAG"
+(( secs > 0 )) || exit 0
+
+end=$(( $(date +%s) + secs ))
+umask 077
+# The timer removes the grant, but NOTAFTER ends it even if the timer never ran or a reboot dropped it.
+systemd-run --quiet --unit=asroot-yolo --on-active="${secs}s" rm -f "$grant" "$YOLO_FLAG" || exit 1
+printf '%s ALL=(ALL) NOTAFTER=%s NOPASSWD: ALL\n' "$user" "$(date -u -d "@$end" +%Y%m%d%H%M%SZ)" >"$grant.tmp"
+visudo -cqf "$grant.tmp" && chmod 440 "$grant.tmp" && mv "$grant.tmp" "$grant" ||
+  { rm -f "$grant.tmp"; systemctl stop asroot-yolo.timer asroot-yolo.service 2>/dev/null; exit 1; }
+echo "$end" >"$YOLO_FLAG" && chmod 644 "$YOLO_FLAG"

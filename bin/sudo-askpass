@@ -2,15 +2,9 @@
 # SUDO_ASKPASS helper for agents, which run sudo with no terminal (docs/adr/0134-agent-root-asroot.md).
 # Asks in a herdr or tmux popup wherever the person's client is attached; with neither it fails fast.
 # `sudo-askpass --prompt` is the asking side, run inside the popup.
-# Ctrl+Y in the popup also opens a 5-minute `asroot --yolo` window with the same password (docs/adr/0137-asroot-yolo-window.md).
+# Ctrl+Y, offered when sudo's parent is an asroot that names itself and a length, only signals it: asroot opens the window after
+# the command, on the credentials its own sudo cached, so the password is never typed or replayed twice (docs/adr/0137-asroot-yolo-window.md).
 set -u
-
-YOLO_SECS=300
-# Askpass for the background yolo grant: replays the password the person just typed, from a FIFO.
-if [[ -n "${SUDO_ASKPASS_FEED:-}" ]]; then
-  IFS= read -r -t 5 pw <"$SUDO_ASKPASS_FEED" && printf '%s\n' "$pw"
-  exit
-fi
 
 if [[ "${1:-}" == --prompt ]]; then
   reply="${SUDO_ASKPASS_REPLY:?not started by sudo-askpass}"
@@ -29,24 +23,25 @@ if [[ "${1:-}" == --prompt ]]; then
   agent="${SUDO_ASKPASS_AGENT:-agent}" host="${SUDO_ASKPASS_HOST:-?}" cwd="${SUDO_ASKPASS_CWD:-?}"
   # Base64 because herdr's --env cannot carry the command's newlines.
   cmd="$(base64 -d <<<"${SUDO_ASKPASS_CMD:-}" 2>/dev/null)"
-  printf '%s %-*s%s\n\n' "$Rv" "$((W - 1))" "${SUDO_ASKPASS_TITLE:-$agent wants root}" "$X"
+  printf '%s %-*s%s\n\n' "$Rv" "$((W - 1))" "$agent wants root${SUDO_ASKPASS_TITLE:+ · $SUDO_ASKPASS_TITLE}" "$X"
   if [[ -n "${SUDO_ASKPASS_REASON:-}" ]]; then
     fold -s -w $((W - 4)) <<<"$SUDO_ASKPASS_REASON" | while IFS= read -r l; do printf ' %s▎ %s%s\n' "$Y" "$l" "$X"; done
   else
     printf ' %s▎ The agent gave no reason.%s\n' "$D" "$X"
   fi
   printf '\n'
-  # Wrap before colouring: a pad as wide as the prompt keeps line one short, later lines hang by 4.
+  # Wrap before colouring. Folding at W-4 with a pad 4 short of the prompt keeps line one within W,
+  # and later lines (3 hang spaces + show_cmd's 1) within W as well.
   plen=$((${#agent} + ${#host} + ${#cwd} + 10))
-  pad="$(printf '%*s' "$plen" '' | tr ' ' '\001')"
-  wrapped="$(fold -s -w "$W" <<<"$pad$cmd" | sed '1s/^\x01*//; 2,$s/^/   /')"
+  pad="$(printf '%*s' "$((plen - 4))" '' | tr ' ' '\001')"
+  wrapped="$(fold -s -w "$((W - 4))" <<<"$pad$cmd" | sed '1s/^\x01*//; 2,$s/^/   /')"
   bat="$(command -v bat || command -v batcat)"
   if [[ -n "$bat" ]]; then
     shown="$("$bat" --language=bash --style=plain --color=always --paging=never <<<"$wrapped")"
   else
     shown="$B$wrapped$X"
   fi
-  # The command is shown in full, never truncated: past MAXROWS lines the person pages through it first.
+  # The command is shown in full, never truncated: past MAXROWS lines Tab pages through it.
   rows=$(wc -l <<<"$shown")
   show_cmd() {
     local first=1 n=0 l
@@ -62,30 +57,51 @@ if [[ "${1:-}" == --prompt ]]; then
   printf '\n'
   # The popup steals focus, so drop keys typed for another pane before it appeared.
   while IFS= read -rs -t 0.5 -n 1024 _; do :; done
-  hint="Ctrl+Y adds $((YOLO_SECS / 60))m without prompts   Ctrl+C refuses"
+  # Only asroot's own command offers it: a `--yolo` call, or a bare `sudo -A`, passes no length.
+  yolo_secs="${SUDO_ASKPASS_YOLO_SECS:-}"
+  [[ "$yolo_secs" =~ ^[0-9]+$ ]] || yolo_secs=0
+  yolo_ok=$((yolo_secs > 0)) YOLO_SECS=$yolo_secs
+  hint="Ctrl+C refuses"
+  ((yolo_ok)) && hint="Ctrl+Y adds $((YOLO_SECS / 60))m without prompts   $hint"
   ((rows > MAXROWS)) && hint="Tab views all $rows lines   $hint"
   printf ' %s%s%s\n' "$D" "$hint" "$X"
   prompt_text="${SUDO_ASKPASS_PROMPT:-[sudo] password: }"
-  yolo=ok
+  yolo=ok pw=""
+  # Key by key, so Ctrl+Y toggles at any point of the password, not only before the first character.
+  # The prompt line is drawn on entry and on a change, never per key: a line wider than the popup would stack copies.
+  # With Ctrl+Y on offer the line above the prompt is reserved for its status, so the prompt never moves.
+  draw() {
+    if ((yolo_ok)); then
+      printf '\033[A\r\033[K'
+      [[ $yolo == yolo ]] && printf ' %s+%dm: this and all root for %d minutes%s' "$Rd" "$((YOLO_SECS / 60))" "$((YOLO_SECS / 60))" "$X"
+      printf '\n'
+    fi
+    printf '\r\033[K %s' "$prompt_text"
+  }
+  ((yolo_ok)) && printf '\n'
+  draw
   while :; do
-    if [[ $yolo == yolo ]]; then
-      printf '\r\033[K %s+%dm: this and all root for %d minutes%s %s' "$Rd" "$((YOLO_SECS / 60))" "$((YOLO_SECS / 60))" "$X" "$prompt_text"
-    else
-      printf '\r\033[K %s' "$prompt_text"
-    fi
     IFS= read -rs -n1 c || answer cancel
-    if [[ "$c" == $'\x19' ]]; then
-      [[ $yolo == ok ]] && yolo=yolo || yolo=ok
-      continue
-    fi
-    if [[ "$c" == $'\t' && $rows -gt $MAXROWS ]]; then
-      printf '\r\033[K'
-      { printf ' %s%s@%s%s %s%s%s%s❯%s %ssudo%s\n' "$G" "$agent" "$host" "$X" "$Bl" "$cwd" "$X" "$G" "$X" "$Rd" "$X"; printf '%s\n' "$shown"; } | less -R
-      continue
-    fi
-    break
+    case "$c" in
+      "") break ;;
+      $'\x19') if ((yolo_ok)); then [[ $yolo == ok ]] && yolo=yolo || yolo=ok; draw; fi ;;
+      # Arrow and Delete keys send escape sequences; Ctrl+D and Ctrl+W are not password text.
+      $'\x1b') IFS= read -rs -t 0.05 -n 8 _ ;;
+      $'\x04' | $'\x17') ;;
+      $'\x7f' | $'\x08') pw="${pw%?}" ;;
+      $'\x15') pw="" ;;
+      $'\t')
+        if [[ -z "$pw" && $rows -gt $MAXROWS ]]; then
+          printf '\r\033[K'
+          { printf ' %s%s@%s%s %s%s%s%s❯%s %ssudo%s\n' "$G" "$agent" "$host" "$X" "$Bl" "$cwd" "$X" "$G" "$X" "$Rd" "$X"; printf '%s\n' "$shown"; } | less -R
+          draw
+        else
+          pw+="$c"
+        fi
+        ;;
+      *) pw+="$c" ;;
+    esac
   done
-  if [[ -n "$c" ]]; then IFS= read -rs rest || answer cancel; pw="$c$rest"; else pw=""; fi
   echo
   answer "$yolo $pw"
 fi
@@ -99,23 +115,23 @@ herdr="${HERDR_BIN_PATH:-}"
 # After `herdr update` the injected path can name a deleted binary.
 [[ -x "$herdr" ]] || herdr="$(command -v herdr || true)"
 
-# Control characters go, so no text can redraw the popup around it; newlines stay where meant.
-clean() { printf '%s' "$1" | tr -d '\000-\011\013-\037\177' | tr '\n' ' ' | cut -c "1-$2"; }
+# Bidi controls and zero-width characters reorder or hide text, so they go too.
+strip_uni() { LC_ALL=C sed -E 's/\xe2\x80[\x8b-\x8f\xaa-\xae]|\xe2\x81[\xa6-\xa9]|\xef\xbb\xbf//g'; }
+# Control characters go, so no text can redraw the popup around it; newlines become spaces.
+clean() { printf '%s' "$1" | tr -d '\000-\011\013-\037\177' | tr '\n' ' ' | strip_uni | cut -c "1-$2"; }
 
-# What runs as root, from sudo's own argv minus sudo and its options, quoted the way a person
-# would type it: an argument with spaces or quotes cannot pass for several, nor hide a tail.
+# What runs as root, from sudo's own argv minus sudo's `-A` and `--`, quoted the way a person
+# would type it: an argument with spaces or quotes cannot pass for several, nor hide a tail,
+# a control character shows as $'\t', and any other sudo option shows as part of the command.
 cmd=""
 if [[ -r /proc/$PPID/cmdline ]]; then
   mapfile -d '' argv </proc/"$PPID"/cmdline
   i=1
-  while ((i < ${#argv[@]})) && [[ "${argv[i]}" == -* ]]; do
-    [[ "${argv[i]}" == -- ]] && { ((i++)); break; }
-    ((i++))
-  done
+  [[ "${argv[i]:-}" == -A ]] && ((i++))
+  [[ "${argv[i]:-}" == -- ]] && ((i++))
   for a in "${argv[@]:i}"; do
-    a="$(printf '%s' "$a" | tr -d '\000-\011\013-\037\177')"
     if [[ "$a" =~ ^[][A-Za-z0-9_./:=@%+,^~-]+$ ]]; then cmd+="$a "
-    else cmd+="'${a//\'/\'\\\'\'}' "; fi
+    else cmd+="$(printf '%q' "$a" | strip_uni) "; fi
   done
 fi
 cmd="${cmd% }"
@@ -143,10 +159,10 @@ cwd="$PWD"
 
 # While a herdr popup is open the agent's pane shows as waiting (docs/adr/0139-asroot-popup-marks-agent-waiting.md):
 # a per-pane flag holding this PID, read by pi's asroot-waiting extension and Claude's statusline.
-waiting_dir="${XDG_RUNTIME_DIR:-/tmp}/asroot-waiting"
+waiting_dir="${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/asroot-waiting}"   # no shared /tmp fallback: another user could pre-create it
 flag=""
 mark_waiting() {
-  [[ -n "${HERDR_PANE_ID:-}" ]] || return 0
+  [[ -n "${HERDR_PANE_ID:-}" && -n "$waiting_dir" ]] || return 0
   mkdir -p -m 700 "$waiting_dir" && echo $$ >"$waiting_dir/$HERDR_PANE_ID" && flag="$waiting_dir/$HERDR_PANE_ID"
 }
 clear_waiting() { [[ -z "$flag" ]] || rm -f "$flag"; }
@@ -156,14 +172,30 @@ trap 'rm -rf "$dir"; clear_waiting' EXIT
 mkfifo -m 600 "$dir/reply" || exit 1
 # Read-write so neither side blocks on open and `read -t` can time out with no answer.
 exec 3<>"$dir/reply"
-env_args=("SUDO_ASKPASS_REPLY=$dir/reply" "SUDO_ASKPASS_PROMPT=$prompt" "SUDO_ASKPASS_PID=$$"
+# The host is the kernel's, not the agent's $HOSTNAME; every field, the prompt included, is cleaned.
+c_title="$(clean "$title" 70)" c_reason="$(clean "${ASROOT_REASON:-}" 300)" c_agent="$(clean "${harness:-agent}" 20)"
+c_host="$(clean "$(</proc/sys/kernel/hostname)" 30)" c_cwd="$(clean "$cwd" 50)"
+yolo_arg=()
+# Offered only when sudo's parent is the asroot that named itself, so a bare `sudo -A` never gets Ctrl+Y.
+asroot_pid=""
+if [[ "${ASROOT_PID:-}" =~ ^[0-9]+$ && "${ASROOT_YOLO_SECS:-}" =~ ^[0-9]+$ ]] &&
+  [[ "$(awk '/^PPid:/ {print $2}' /proc/$PPID/status 2>/dev/null)" == "$ASROOT_PID" ]]; then
+  asroot_pid=$ASROOT_PID yolo_arg=("SUDO_ASKPASS_YOLO_SECS=$ASROOT_YOLO_SECS")
+fi
+env_args=("${yolo_arg[@]}" "SUDO_ASKPASS_REPLY=$dir/reply" "SUDO_ASKPASS_PROMPT=$(clean "$prompt" 40)" "SUDO_ASKPASS_PID=$$"
   "SUDO_ASKPASS_CMD=$(printf '%s' "$cmd" | base64 -w0)"
-  "SUDO_ASKPASS_TITLE=$(clean "$title" 70)" "SUDO_ASKPASS_REASON=$(clean "${ASROOT_REASON:-}" 300)"
-  "SUDO_ASKPASS_AGENT=$(clean "${harness:-agent}" 20)" "SUDO_ASKPASS_HOST=$(clean "${HOSTNAME:-$(uname -n)}" 30)"
-  "SUDO_ASKPASS_CWD=$(clean "$cwd" 50)")
+  "SUDO_ASKPASS_TITLE=$c_title" "SUDO_ASKPASS_REASON=$c_reason"
+  "SUDO_ASKPASS_AGENT=$c_agent" "SUDO_ASKPASS_HOST=$c_host" "SUDO_ASKPASS_CWD=$c_cwd")
 
-# Rows the command takes at 76 columns, newline-aware, capped where the prompt starts paging (+2: "more lines", hint).
-cmd_rows() { awk '{ n = int((length($0) + 75) / 76); r += n ? n : 1 } END { print (r > 12 ? 14 : r) }' <<<"$cmd"; }
+# Rows the command takes folded as the popup folds it (72 columns, line one behind the prompt), capped
+# where the prompt starts paging (+2: "more lines", hint); and the reason's rows, folded at 72 as well.
+cmd_rows() {
+  local pad r
+  pad="$(printf '%*s' "$((${#c_agent} + ${#c_host} + ${#c_cwd} + 6))" '' | tr ' ' x)"
+  r=$(fold -s -w 72 <<<"$pad$cmd" | wc -l)
+  echo $((r > 12 ? 14 : r))
+}
+reason_rows() { [[ -z "$c_reason" ]] && echo 0 || fold -s -w 72 <<<"$c_reason" | wc -l; }
 
 open_herdr() {
   [[ -n "${HERDR_PANE_ID:-}" && -n "$herdr" ]] || return 1
@@ -172,7 +204,7 @@ open_herdr() {
   # The manifest makes it a popup: only plugins can open one, and 0.9.5's CLI has no flag for it.
   # The socket request can size it to the command (9 lines of chrome, 2 of border); the CLI falls back to the manifest's.
   pane_open() {
-    local lines=$((11 + $(cmd_rows) + (${#ASROOT_REASON} + 75) / 76)) sock="${HERDR_SOCKET_PATH:-}" req
+    local lines=$((11 + $(cmd_rows) + $(reason_rows) + ${#yolo_arg[@]})) sock="${HERDR_SOCKET_PATH:-}" req
     if [[ -S "$sock" ]] && command -v socat >/dev/null && command -v jq >/dev/null; then
       req="$(printf '%s\n' "${env_args[@]}" | jq -Rn --argjson h "$lines" \
         '{id: "sudo-askpass", method: "plugin.pane.open", params: {plugin_id: "sudo-askpass", entrypoint: "prompt",
@@ -194,8 +226,8 @@ open_tmux() {
   local e args=() lines w h cols=80
   for e in "${env_args[@]}"; do args+=(-e "$e"); done
   read -r w h < <(tmux display-message -p -t "$TMUX_PANE" '#{window_width} #{window_height}')
-  # Fit the command and reason (chrome is 9 lines, text wraps at 76); tmux clamps to the window.
-  lines=$((9 + $(cmd_rows) + (${#ASROOT_REASON} + 75) / 76))
+  # Fit the command and reason (chrome is 9 lines, text wraps at 72); tmux clamps to the window.
+  lines=$((9 + $(cmd_rows) + $(reason_rows) + ${#yolo_arg[@]}))
   # A floating pane (tmux 3.8) takes focus but is not modal: the person can move to the harness to read more context.
   ((lines > h - 2)) && lines=$((h - 2))
   ((cols > w - 2)) && cols=$((w - 2))
@@ -214,29 +246,9 @@ IFS= read -r -t "$timeout" reply <&3 || exit 1
 case "$reply" in
   "ok "*) printf '%s\n' "${reply#ok }" ;;
   "yolo "*)
-    pw="${reply#yolo }"
-    printf '%s\n' "$pw"
-    # Detached so sudo sees this helper's stdout close; the pause lets sudo finish its own authentication first.
-    (
-      sleep 1
-      feed="$(mktemp -u "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/sudo-askpass-feed.XXXXXX")"
-      mkfifo -m 600 "$feed" || exit 1
-      trap 'rm -f "$feed"' EXIT
-      exec 5<>"$feed"
-      printf '%s\n' "$pw" >&5
-      unset pw
-      if SUDO_ASKPASS="$self" SUDO_ASKPASS_FEED="$feed" sudo -A "$HOME/bin/asroot" --yolo-grant "$YOLO_SECS" "$(id -un)"; then
-        msg="Root without prompts for $((YOLO_SECS / 60)) minutes"
-      else
-        msg="Could not open the root window"
-      fi
-      if [[ -n "${HERDR_PANE_ID:-}" && -n "$herdr" ]]; then
-        "$herdr" notification show "asroot yolo" --body "$msg" >/dev/null 2>&1
-      elif [[ -n "${TMUX:-}" ]]; then
-        tmux display-message "asroot yolo: $msg" 2>/dev/null
-      fi
-    ) </dev/null >/dev/null 2>&1 &
-    disown
+    # A request, not a grant: asroot still needs this approval's cached credentials to act on it.
+    [[ -z "$asroot_pid" ]] || kill -USR1 "$asroot_pid" 2>/dev/null
+    printf '%s\n' "${reply#yolo }"
     ;;
   *) exit 1 ;;
 esac

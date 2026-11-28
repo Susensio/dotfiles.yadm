@@ -2,27 +2,16 @@
 # Agent root in one call, approved per command by the person (docs/adr/0134-agent-root-asroot.md):
 # polkit's fingerprint dialog in a local login session, else sudo through the sudo-askpass popup.
 # Over SSH polkit has no agent to ask, so pkexec would fail there.
-# `-m <why>` is the agent's reason; the prompt shows it labelled as the agent's claim.
+# `-m <why>` is the agent's reason; the prompt shows it beside the command, as the agent's claim.
 # `--yolo [N[s|m]|off]` opens a timed window (default 5m) where root needs no approval.
 set -u
 
-YOLO_FLAG=/run/asroot-yolo   # root-written expiry epoch; the sudoers drop-in is the grant
-
-# Root side of --yolo, also run by sudo-askpass when the popup's Ctrl+Y is used: `--yolo-grant <secs> <user>`, 0 closes.
-if [[ "${1:-}" == --yolo-grant ]]; then
-  (( EUID == 0 )) || { echo "asroot: --yolo-grant runs as root" >&2; exit 2; }
-  secs="${2:-}" user="${3:-}" grant=/etc/sudoers.d/zz-yolo
-  [[ "$secs" =~ ^[0-9]+$ ]] && (( secs <= 3600 )) && id -u "$user" >/dev/null 2>&1 ||
-    { echo "asroot: --yolo-grant <0-3600> <user>" >&2; exit 2; }
-  systemctl stop asroot-yolo.timer asroot-yolo.service 2>/dev/null
-  rm -f "$grant" "$YOLO_FLAG"
-  (( secs > 0 )) || exit 0
-  umask 077
-  printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" >"$grant.tmp"
-  visudo -cqf "$grant.tmp" && chmod 440 "$grant.tmp" && mv "$grant.tmp" "$grant" || { rm -f "$grant.tmp"; exit 1; }
-  echo $(( $(date +%s) + secs )) >"$YOLO_FLAG" && chmod 644 "$YOLO_FLAG"
-  exec systemd-run --quiet --unit=asroot-yolo --on-active="${secs}s" rm -f "$grant" "$YOLO_FLAG"
-fi
+YOLO_FLAG=/run/asroot-yolo   # root-written expiry epoch, a hint; the sudoers drop-in is the grant
+# Root-owned copy installed by bootstrap, so what the person approves cannot be edited by the user.
+YOLO_GRANT=/usr/local/sbin/asroot-yolo-grant
+YOLO_CTRL_Y_SECS=300   # the window Ctrl+Y in the popup asks for
+# The caller's prompt override would reach the popup; sudo-askpass shows only its own.
+unset SUDO_PROMPT
 
 reason="" yolo=""
 while [[ $# -gt 0 ]]; do
@@ -34,6 +23,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n "$yolo" || $# -gt 0 ]] || { echo "usage: asroot [-m <why>] <command> [args...] | asroot --yolo [N[s|m]|off]" >&2; exit 2; }
+# A leading option would reach sudo or pkexec itself (-s, -u, -E) and run something other than the command shown.
+[[ -n "$yolo" || "$1" != -* ]] || { echo "asroot: the command must not start with '-': $1" >&2; exit 2; }
 # sudo-askpass reads it from sudo's environment, which sudo's env_reset keeps from the command.
 export ASROOT_REASON="$reason"
 
@@ -58,9 +49,9 @@ approved() {
   fi
   # A person at a terminal gets sudo's own prompt there; agents have no controlling terminal.
   if { : >/dev/tty; } 2>/dev/null; then
-    sudo "$@"; return
+    /usr/bin/sudo -- "$@"; return
   fi
-  SUDO_ASKPASS="$HOME/bin/sudo-askpass" sudo -A "$@"
+  SUDO_ASKPASS="$HOME/bin/sudo-askpass" /usr/bin/sudo -A -- "$@"
 }
 
 yolo_open() {
@@ -70,22 +61,42 @@ yolo_open() {
 if [[ -n "$yolo" ]]; then
   if [[ "$yolo" == off ]]; then
     secs=0
+    reason="${reason:-close the window of root without prompts}"
   elif [[ "$yolo" =~ ^([0-9]+)([sm]?)$ ]]; then
-    secs=${BASH_REMATCH[1]}
+    secs=$((10#${BASH_REMATCH[1]}))   # 10# keeps a leading zero from reading as octal
     [[ "${BASH_REMATCH[2]}" == s ]] || secs=$(( secs * 60 ))
     (( secs > 0 && secs <= 3600 )) || { echo "asroot: --yolo takes 1s to 60m, or off" >&2; exit 2; }
+    reason="${reason:-open a $yolo window of root without prompts}"
   else
     echo "usage: asroot --yolo [N[s|m]|off]" >&2; exit 2
   fi
+  [[ -x "$YOLO_GRANT" ]] || { echo "asroot: $YOLO_GRANT is missing; run yadm bootstrap (asroot-yolo-grant step)" >&2; exit 1; }
   # Opening or closing the window is itself approved per use, so an agent cannot grant itself root.
-  reason="${reason:-open a $yolo window of root without prompts}"; export ASROOT_REASON="$reason"
-  approved "$(realpath "$0")" --yolo-grant "$secs" "$(id -un)"
+  export ASROOT_REASON="$reason"
+  approved "$YOLO_GRANT" "$secs" "$(id -un)"
   rc=$?
   (( rc == 0 )) && { [[ "$yolo" == off ]] && echo "asroot: yolo closed" || echo "asroot: yolo open for $yolo"; }
   exit $rc
 fi
 
-if yolo_open && sudo -n true 2>/dev/null; then
-  exec sudo -n "$@"
+if yolo_open && /usr/bin/sudo -n true 2>/dev/null; then
+  exec /usr/bin/sudo -n -- "$@"
 fi
+# Ctrl+Y in the popup only signals here. After the command succeeds, this process opens the window
+# on the credentials its own sudo just cached, so the password is entered once and never replayed.
+yolo_asked=0
+trap 'yolo_asked=1' USR1   # sudo-askpass signals its grandparent, held by bash until sudo returns
+export ASROOT_PID=$$ ASROOT_YOLO_SECS=$YOLO_CTRL_Y_SECS
+start=$SECONDS
 approved "$@"
+rc=$?
+if (( yolo_asked )); then
+  # Past sudo's credential timeout a probe would reach PAM and could count as a failed login.
+  if (( rc == 0 && SECONDS - start < 120 )) && [[ -x "$YOLO_GRANT" ]] &&
+    /usr/bin/sudo -n -- "$YOLO_GRANT" "$YOLO_CTRL_Y_SECS" "$(id -un)" 2>/dev/null; then
+    echo "asroot: yolo open for $((YOLO_CTRL_Y_SECS / 60))m" >&2
+  else
+    echo "asroot: yolo not opened (the command failed or ran long); run asroot --yolo" >&2
+  fi
+fi
+exit $rc

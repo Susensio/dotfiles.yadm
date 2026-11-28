@@ -30,9 +30,10 @@ Agents run `asroot <cmd>`, a script in `~/bin` that makes the choice inside one 
 - In a local login session (no `SSH_CONNECTION`, and `XDG_SESSION_ID` naming a session logind reports as not remote), it runs `pkexec`: polkit's fingerprint dialog, as before.
 - With a controlling terminal, it runs plain `sudo`, which prompts there.
 - Otherwise it runs `sudo -A` with `SUDO_ASKPASS` set to `sudo-askpass`.
-  That script opens a herdr popup through the local herdr plugin `sudo-askpass`, or a non-modal tmux floating pane (3.8+, focused but not modal, sized to the command) where a client is attached, showing the exact command sudo received, quoted.
+  That script opens a herdr popup through the local herdr plugin `sudo-askpass`, or a non-modal tmux floating pane (3.8+, focused but not modal, sized to the command) where a client is attached, showing the exact command sudo received, quoted (control characters shown as `$'\t'`, bidi and zero-width characters dropped).
   With neither, it fails at once with the command to run by hand.
   The password travels popup → mode-0600 FIFO under `$XDG_RUNTIME_DIR` → sudo; the prompt discards keys typed before it appeared, and closes when sudo stops waiting after 90 s.
+- `asroot` refuses a command whose first word starts with `-` and calls `sudo -A --`, so no option of sudo or pkexec (`-s`, `-u`, `-E`) runs beside a command that shows without it; it unsets `SUDO_PROMPT`.
 - Approval is per command, enforced by polkit or sudo rather than by matching command text: no `timestamp_type=global`, so an agent never inherits an earlier approval.
 - On Omarchy, the bootstrap step `agent-sudo` installs `/etc/pam.d/sudo-askpass` (the stock stack without `pam_fprintd`) and a sudoers drop-in pointing `pam_askpass_service` at it.
 - Claude carries no rule for `asroot`, since the dialog or popup is the approval; Pi allows `asroot *`, keeps the positional `sudo *` deny, and its reviewer keeps denying privilege verbs carried inside a command.
