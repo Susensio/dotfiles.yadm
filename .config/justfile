@@ -12,6 +12,10 @@ set working-directory := '..'
 
 check: fish-syntax shellcheck json-syntax toml-syntax
 
+# Needs bash, python3 and a pty; touches no root, sudo, herdr or tmux.
+test:
+    bash .config/tests/asroot.sh
+
 # `fish --no-execute` checks only its first argument, hence the loop.
 [script]
 fish-syntax:
