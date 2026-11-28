@@ -1,5 +1,5 @@
 {
-  "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one Go rung per tier (ADR-0125). No prices, caps or scores here \u2014 `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-11-23: Artificial Analysis Intelligence Index v5.0.1. Quota 402/429 is not unavailability (ADR-0131); unscored free-pool trials are benched with evidence (ADR-0132). Rejected candidates live in `$bench`: why each is out and what would promote it.",
+  "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one Go rung per tier (ADR-0125). No prices, caps or scores here — `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-11-28: Artificial Analysis Intelligence Index v5.0.2. Quota 402/429 is not unavailability (ADR-0131); unscored free-pool trials are benched with evidence (ADR-0132). Rejected candidates live in `$bench`: why each is out and what would promote it.",
   "$bench": {
     "opencode-go/muse-spark-1.3-contributor": {
       "out": "stalls mid-turn here (output stops, user says continue), so turn completion fails",
@@ -96,21 +96,48 @@
     "opencode-go/kimi-k3": {
       "out": "single-prompt-only drain with no comparable composite",
       "promote": "a scored revision clears the drain threshold and beats the current rung"
+    },
+    "claude-bridge/claude-opus-5": {
+      "out": "the previous opus generation, below the placed claude-opus-5-5 in the same pool",
+      "promote": "the placed opus rung disappears and this one is what the bridge still sells"
+    },
+    "openai-codex/gpt-6.2-astra": {
+      "out": "the strongest codex head, refused by the account: the line is gated to non-ChatGPT Codex accounts",
+      "promote": "the account gate opens and it displaces the placed codex rung"
+    },
+    "openai-codex/gpt-6.2-sol": {
+      "out": "second-strongest codex head, refused by the same ChatGPT-account gate",
+      "promote": "the account gate opens and it beats the placed codex rung"
+    },
+    "claude-bridge/claude-fable-5-1": {
+      "out": "requires usage credits, and it shares the five-hour window that mid's bridge rungs need first",
+      "promote": "it is on the subscription and the fable line stops sharing mid's window"
+    },
+    "opencode-go/hungerg-free": {
+      "out": "free, zero-retention and answering here, but unscored and without comparative evidence over the placed free tails",
+      "promote": "a comparable score or repeated harness evidence beats the free rungs above it"
+    },
+    "opencode-go/claude-haiku-5-5": {
+      "out": "the placed bridge haiku's own model on the Go pool, but a small cap and no zero-retention keep it from outliving the bridge rung",
+      "promote": "the bridge window becomes the binding constraint and this model's Go cap stops binding"
     }
   },
   "top": [
     "claude-bridge/claude-opus-5-5",
+    "google/gemini-4-hydrogen",
     "opencode-go/glm-5.3",
     "openai-codex/gpt-5.6-terra"
   ],
   "mid": [
     "claude-bridge/claude-sonnet-5-5",
     "opencode-go/glm-5.3",
+    "google/gemini-3.8-flash",
     "opencode-go/hy4-flash-free"
   ],
   "cheap": [
     "opencode-go/deepseek-v4.1-flash",
     "claude-bridge/claude-haiku-5-5",
+    "google/gemini-3.8-flash",
     "opencode-go/hy4-flash-free"
   ],
   "reviewer": {
@@ -119,7 +146,6 @@
       "claude-bridge/claude-haiku-5-5",
       "opencode-go/beam-free",
       "opencode-go/hy4-flash-free",
-      "mistral/ministral-14b-2512",
       "opencode-go/claude-haiku-5-5",
       "opencode-go/deepseek-v4.1-flash",
       "opencode-go/mimo-v2.6-flash",
