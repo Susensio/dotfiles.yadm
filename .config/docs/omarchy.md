@@ -21,6 +21,17 @@ This layout rehomes the agents that take a config-directory variable and deletes
 Antigravity has no such variable, so the agent and its skill were removed instead; the installed Omarchy's migrations recreate `~/.gemini/config` links, and the skills step drops them unconditionally.
 Superwhisper's `setup-user` links its agent skill into the same `$HOME` roots; the skills step rehomes it into each installed agent's XDG skills root the same way (ADR-0068 Corrections), and warns about anything unknown left behind, so a new writer surfaces instead of accumulating.
 
+## Agent accounts
+
+Measured on `omarchy 4.5.0-3`, 2026-11-30; the upstream bug is [#20911](https://github.com/omacom/omarchy/issues/20911), see `STATE.md` for where the fix stands.
+
+- The registry is `~/.local/state/omarchy/agents/accounts/<provider>.json`; added accounts get a home under `…/accounts/<provider>/<id>/` that holds only their login and symlinks `skills`, `hooks`, `settings.json`, `CLAUDE.md`, `history.jsonl` and the rest back to the primary home. Without a second account there is no registry and `omarchy agent account list` shows a synthetic `main`.
+- The primary home is hardcoded to `~/.claude` (Claude's account file `~/.claude.json`), ignoring `CLAUDE_CONFIG_DIR`, because the variable is also how a launch selects an added account. This layout sets it to `~/.config/claude` ([`harness.md`](harness.md)), so an added account would link to an empty `~/.claude`, and the `claude` wrapper (`/etc/mise/conf.d/omarchy-agent-accounts.toml`) never picks an account while the variable is set.
+- Omarchy's first sign-in runs with the variable unset, so a login made through the panel lands in `~/.claude`, which the registry calls "Main" and reads as signed out once that login is gone, while Claude Code itself runs from `~/.config/claude`.
+- The usage collector (`omarchy-agent-usage-claude`) follows `CLAUDE_CONFIG_DIR`, so the agents icon shows the XDG home's limits even though the registry's Main is `~/.claude`; the two disagree about who "Main" is, which is harmless until a second account is added.
+- Each account is one login per home, so two logins cannot be merged into one directory.
+- `omarchy-agent-usage-update` runs the autoswitch after every usage refresh, so the widget's refresh interval is the rotation cadence; running sessions keep the account they started with.
+
 ## Keybindings
 
 `hypr/hyprland.lua` turns Omarchy's stock bindings off and `hypr/bindings.lua` defines this desktop's own ([ADR-0055](adr/0055-hyprland-super-mirrors-tmux.md)), so Omarchy's manual and its agent skill's examples name keys that do nothing here.
