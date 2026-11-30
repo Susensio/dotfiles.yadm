@@ -1,6 +1,7 @@
 # Backlog
 
 - claude/pi | Agent root gaps ([ADR-0134](adr/0134-agent-root-asroot.md) Known gaps): a herdr server started at the desk and attached from the phone makes `asroot` pick pkexec, whose dialog opens on `dell`'s screen; a "press Enter to approve" popup fetching the password from the `pass` vault would cut a remote approval to one key; a TOTP factor (`pam_oath`) would keep approval in the Claude app, see the ADR.
+  Phone push-and-passkey approval researched 2026-11-27: [plan](plans/asroot-phone-approval.md) (sudo-approve design, Duo fallback, open command-binding check).
 - pi | File the `pi-model-fallback-alias` provider relabel upstream (stored messages say `alias`, so pi-claude-bridge treats their thinking as foreign), with the `prefix-write` evidence from [ADR-0136](adr/0136-alias-keeps-target-provider.md); use the `report-issue` skill, and cross-reference an issue on `pi-claude-bridge`.
   The 11-10 trigger of the burn was not found: the bridge's gate is unchanged from 0.10.0.
 - fish | **soon** — make `_env_pull` preserve per-shell `PATH` entries instead of replacing `PATH` wholesale: union-merge the manager's `PATH` with entries the current shell added (venv `bin/`, direnv, ad-hoc prepends), so nesting an interactive fish or running `env_reload` no longer breaks an activated environment.
