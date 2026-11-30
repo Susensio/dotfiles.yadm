@@ -1,14 +1,10 @@
 function __prompt_git_worker --argument-names state_var
-    set -l prompt_root (command git --no-optional-locks rev-parse --show-toplevel 2>/dev/null)
-    set -l prompt_text (fish_git_prompt | string collect)
-    set -l previous $$state_var
-    set -l previous_root "$previous[1]"
-    set -l previous_text "$previous[2]"
+    __prompt_git_publish $state_var
 
-    if test "$previous_root" = "$prompt_root" -a "$previous_text" = "$prompt_text"
-        return
-    end
-
-    # Universal scope returns the worker result to the parent shell.
-    set --universal $state_var "$prompt_root" "$prompt_text"
+    # Fetch at most every 5 minutes, then publish again to show ahead/behind.
+    set -l fetch_head (command git --no-optional-locks rev-parse --git-path FETCH_HEAD 2>/dev/null)
+    or return
+    test -z "$(find $fetch_head -mmin -5 2>/dev/null)"
+    and command git fetch --quiet 2>/dev/null
+    and __prompt_git_publish $state_var
 end
