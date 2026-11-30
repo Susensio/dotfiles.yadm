@@ -1,6 +1,6 @@
 # ADR-0081: Give Pi a session-only yolo and a deterministic always-ask list as own authorizer links, instead of the shared yoloMode or the reviewer's pkexec policy
 
-Status: Accepted
+Status: Superseded by [ADR-0140](0140-pi-auto-approve-over-session-yolo.md)
 Date: 2026-10-03
 
 ## Context

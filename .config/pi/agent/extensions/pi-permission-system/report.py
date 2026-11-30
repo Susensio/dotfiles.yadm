@@ -35,7 +35,7 @@ LOG = HERE / "logs" / "pi-permission-system-permission-review.jsonl"
 CONFIG = HERE / "config.json"
 
 WHO = {
-    "yolo": "yolo", "user": "you", "rule": "rule", "session_approval": "session",
+    "auto_approve": "auto-approve", "user": "you", "rule": "rule", "session_approval": "session",
     "authorizer": "review", "unavailable": "no-auth", "infrastructure_read": "infra",
 }
 TERMINAL = {"auto_approved", "approved", "session_approved", "infrastructure_auto_allowed", "denied", "blocked"}
@@ -210,12 +210,6 @@ def section_dead_rules(cfg, done, lines):
     lines += [f"  - {s}: {p} ({a})" for s, p, a in dead[:20]]
     if not dead:
         lines.append("  (none)")
-    yolos = sum(1 for r in done if r["who"] == "yolo")
-    if yolos and dead:
-        lines.append(
-            f"  note: yoloMode resolved {yolos} decisions at the '*' catch-all, so allow rules look dead"
-            " even when commands ran — only dead DENY rules are prunable findings"
-        )
 
 
 def section_shadowed(cfg, lines):

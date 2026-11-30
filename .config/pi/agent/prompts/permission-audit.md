@@ -10,7 +10,7 @@ It reports only decisions made under the current config (window starts at config
 
 ## From the report
 
-Turn each section into a concrete `config.json` change — the exact JSON snippet, then a diff against `~/.config/pi/agent/extensions/pi-permission-system/config.json`. Favor allow rules for repeated benign asks, an explicit rule for anything the reviewer denied at high risk, and prunes only for dead deny rules (allow rules look dead under yoloMode; the script's note explains).
+Turn each section into a concrete `config.json` change — the exact JSON snippet, then a diff against `~/.config/pi/agent/extensions/pi-permission-system/config.json`. Favor allow rules for repeated benign asks, an explicit rule for anything the reviewer denied at high risk, and prunes only for dead rules.
 
 - "Shadowed entries" non-empty is the top finding: a bare `path`/`external_directory` entry is placed first at load, so the explicit directional catch-all decides instead of it. Move the intended grant into the directional key it was meant to govern (`external_directory_read` for reads), never into `piInfrastructureReadPaths`.
 - "Live asks by deciding surface" is where the friction actually is. Propose an allow on the surface named there: a read ask needs `*_read`, a write ask `*_write`, and a bare-family ask needs both.
@@ -27,7 +27,7 @@ Then read the full `config.json` and judge the rules the log may never have exer
 - rule order inside a pattern map: later rules win, so a hard deny has to sit after any allow or ask covering the same path — a map is an ordered rule list, not a set
 - `piInfrastructureReadPaths` entries that are not Pi's own plumbing (its agent dir, package roots and install dir are built in). An entry there is deny-proof and read-tool-only, so one whose paths a read-surface allow already covers is dead weight that still overrides denies — flag it and move it to `external_directory_read`
 - anything whose reason comment (if present) no longer matches the rule
-- `yoloMode`/`authorizerChain` interactions that make a section decorative
+- `authorizerChain` interactions that make a section decorative
 
 Flag each with severity (dangerous / questionable / stale) and a proposed change. Uncertain calls go to the user, not the diff.
 

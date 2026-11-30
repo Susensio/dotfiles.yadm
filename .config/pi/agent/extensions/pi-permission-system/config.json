@@ -1,10 +1,9 @@
 {
   "debugLog": false,
   "permissionReviewLog": true,
-  "yoloMode": false,
   "doublePressToConfirm": false,
   "piInfrastructureReadPaths": [],
-  "authorizerChain": ["session-yolo", "always-ask", "auto-review"],
+  "authorizerChain": ["always-ask", "auto-review"],
   "permission": {
     "*": "ask",
     "path": {
