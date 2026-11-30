@@ -10,7 +10,11 @@ rules="${XDG_STATE_HOME:-$HOME/.local/state}/herdr/agent-detection/remote/claude
 override="${XDG_CONFIG_HOME:-$HOME/.config}/herdr/agent-detection/claude.toml"
 herdr="${HERDR_BIN_PATH:-}"
 [[ -x "$herdr" ]] || herdr="$(command -v herdr)" || exit 0
-[[ -r "$rules" ]] || exit 0
+if [[ ! -r "$rules" ]]; then
+  # Without herdr's rules the override would go stale; our own generated file is safe to drop.
+  [[ -e "$override" && "$(head -n1 "$override")" == "$tag" ]] && rm -f "$override"
+  exit 0
+fi
 # A hand-written override wins; herdr merges nothing, so this one would replace it.
 [[ -e "$override" && "$(head -n1 "$override")" != "$tag" ]] && exit 0
 
@@ -33,6 +37,7 @@ new="$(awk -v tag="$tag" '
 
 [[ "$new" == "$(cat "$override" 2>/dev/null)" ]] && exit 0
 mkdir -p "${override%/*}"
-printf '%s\n' "$new" >"$override.tmp" && mv "$override.tmp" "$override" &&
-  "$herdr" server reload-agent-manifests >/dev/null 2>&1
+tmp="$(mktemp "$override.XXXXXX")" || exit 0
+printf '%s\n' "$new" >"$tmp" && mv "$tmp" "$override" || { rm -f "$tmp"; exit 0; }
+"$herdr" server reload-agent-manifests >/dev/null 2>&1
 exit 0

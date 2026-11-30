@@ -72,6 +72,8 @@ if [[ -n "$yolo" ]]; then
   else
     echo "usage: asroot --yolo [N[s|m]|off]" >&2; exit 2
   fi
+  # An open window already answers sudo without a prompt, so renewing it would need no approval; wait it out or close it.
+  (( secs == 0 )) || ! yolo_open || { echo "asroot: a window is already open; close it with --yolo off first" >&2; exit 1; }
   [[ -x "$YOLO_GRANT" ]] || { echo "asroot: $YOLO_GRANT is missing; run yadm bootstrap (asroot-yolo-grant step)" >&2; exit 1; }
   # Opening or closing the window is itself approved per use, so an agent cannot grant itself root.
   export ASROOT_REASON="$reason"

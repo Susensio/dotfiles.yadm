@@ -19,7 +19,7 @@ Bursts of agent root calls (package installs, service edits) meant typing the pa
   A `--yolo` call, a bare `sudo -A`, or a command that failed opens nothing; a plain answer in a later popup (sudo re-asks after a mistyped password) cancels an earlier Ctrl+Y (`SIGUSR2`).
   The polkit dialog at the desk takes no extra key, so there the window comes only from `asroot --yolo`.
 - The root side is `/usr/local/sbin/asroot-yolo-grant <secs> <user>`, a root-owned copy installed by the `asroot-yolo-grant` bootstrap step, so the path the person approves cannot be edited by the user. It grants only the approving caller.
-- The grant is `/etc/sudoers.d/zz-yolo` (`NOPASSWD: ALL` for the user, with `NOTAFTER` at the expiry, so sudo ends it even if the timer never ran) plus `/run/asroot-yolo` holding the expiry epoch.
+- The grant is `/etc/sudoers.d/zz-yolo` (`NOPASSWD: ALL` for the user, with `NOTAFTER` at the expiry, so sudo ends it even if the timer never ran) plus `/run/asroot-yolo` holding the expiry epoch. The grant excludes `asroot-yolo-grant` from `NOPASSWD`, so an agent inside the window cannot renew it without approval, and the helper serialises open and close with a lock.
   A transient root timer, `asroot-yolo`, removes both; it starts before the grant is written, and a failure removes the grant. `--yolo` again restarts it and `off` closes it at once.
 - While the flag is unexpired, `asroot <cmd>` runs `sudo -n <cmd>` without a prompt.
 - A tmpfiles entry (`r!`, installed by the Omarchy `agent-sudo` bootstrap step) also removes a leftover grant at boot; `NOTAFTER` covers hosts without it.

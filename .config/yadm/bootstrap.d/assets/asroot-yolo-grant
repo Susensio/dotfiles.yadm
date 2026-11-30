@@ -16,6 +16,9 @@ caller="${SUDO_USER:-}"
 [[ -n "$caller" && "$caller" == "$user" && "$user" != root ]] ||
   { echo "asroot-yolo-grant: <user> must be the approving, non-root caller" >&2; exit 2; }
 
+# One open or close at a time, so a racing `off` cannot report closed over a window that opens after it.
+exec 9>/run/asroot-yolo.lock && flock 9 || exit 1
+
 systemctl stop asroot-yolo.timer asroot-yolo.service 2>/dev/null
 systemctl reset-failed asroot-yolo.timer asroot-yolo.service 2>/dev/null
 rm -f "$grant" "$grant.tmp" "$YOLO_FLAG"
@@ -25,7 +28,8 @@ end=$(( $(date +%s) + secs ))
 umask 077
 # The timer removes the grant, but NOTAFTER ends it even if the timer never ran or a reboot dropped it.
 systemd-run --quiet --unit=asroot-yolo --on-active="${secs}s" rm -f "$grant" "$YOLO_FLAG" || exit 1
-printf '%s ALL=(ALL) NOTAFTER=%s NOPASSWD: ALL\n' "$user" "$(date -u -d "@$end" +%Y%m%d%H%M%SZ)" >"$grant.tmp"
+# This helper stays PASSWD (the last match wins), so an agent inside the window cannot renew it unapproved.
+printf '%s ALL=(ALL) NOTAFTER=%s NOPASSWD: ALL, PASSWD: %s\n' "$user" "$(date -u -d "@$end" +%Y%m%d%H%M%SZ)" "$(realpath "$0")" >"$grant.tmp"
 visudo -cqf "$grant.tmp" && chmod 440 "$grant.tmp" && mv "$grant.tmp" "$grant" ||
   { rm -f "$grant.tmp"; systemctl stop asroot-yolo.timer asroot-yolo.service 2>/dev/null; exit 1; }
 echo "$end" >"$YOLO_FLAG" && chmod 644 "$YOLO_FLAG"

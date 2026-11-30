@@ -22,6 +22,6 @@ if [ -f "$cache.out" ] && [ "$key" = "$(cat "$cache.in" 2>/dev/null)" ]; then
 fi
 mkdir -p "${cache%/*}"
 out=$(printf '%s' "$input" | sh "$(dirname "$0")/statusline.sh") || exit
-printf '%s\n' "$out" >"$cache.out"
-printf '%s' "$key" >"$cache.in"
+printf '%s\n' "$out" >"$cache.out.$$" && mv "$cache.out.$$" "$cache.out"
+printf '%s' "$key" >"$cache.in.$$" && mv "$cache.in.$$" "$cache.in"
 printf '%s\n' "$out"
