@@ -44,6 +44,8 @@ export function esbuildArgs(entry, outfile, metafile, externals = [], alias = {}
     "--bundle",
     "--format=esm",
     "--platform=node",
+    // node platform defaults to main,module: UMD builds (jsonc-parser) keep relative require()s esbuild cannot inline.
+    "--main-fields=module,main",
     "--target=node22",
     `--outfile=${outfile}`,
     `--metafile=${metafile}`,
