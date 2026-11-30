@@ -1,8 +1,6 @@
 # Hand-maintained config only; secrets, databases, caches and the agent checkout stay local.
 *
 !.gitignore
-!config.yaml
-!SOUL.md
 !desktop-plugins/
 desktop-plugins/*
 !desktop-plugins/focus-terminal/
