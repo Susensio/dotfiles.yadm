@@ -135,6 +135,18 @@ These scripts perform the initial "surgical" moves and configuration:
 *   **adb:** reads only `$HOME/.android`, whatever `ANDROID_USER_HOME` says, so `~/bin/adb` runs it with `HOME=$ANDROID_USER_HOME`.
 *   **XCompose:** nothing types compose sequences since Caps stopped being Multi_key, so Omarchy's `fcitx5.sh` step deletes the installer's `~/.XCompose`.
 
+### Hidden entries in `$HOME`
+`xdg-ninja` (a mise tool) lists what it recognises; the rest is traced by hand to whoever hardcodes the path.
+Where a variable exists it goes in `environment.d/10_xdg.conf` (`DOCKER_CONFIG`, `RUFF_CACHE_DIR`, `clasp_config_auth`, `TUF_ROOT`); clasp's `--help` says its variable takes a folder, but only a file path works.
+What no variable reaches, and why:
+*   **Required or intentional:** `.ssh`, `.github` (the README clone), `.git-crypt` (git-crypt's key store, tracked because yadm's worktree is `$HOME`).
+*   **Hardcoded by the app, and kept:** `.pki` (NSS; Chromium recreates it), `.cua-driver` (the vendor installer's prefix, installed by Hermes' computer-use backend; its config follows `XDG_CONFIG_HOME`), `.pi/remote` (the `remote-pi` extension joins `os.homedir()`, and its `REMOTE_PI_HOME` is honoured by only some modules, so it splits state; [remote_pi#359](https://github.com/jacobaraujo7/remote_pi/issues/359)).
+*   **Hardcoded by the app, and removed at login:** `~/.claude/{ssh,bridge-spawn}` (Claude Code ignores `CLAUDE_CONFIG_DIR` for both) and `~/.hermes/desktop-ssh` (Hermes Desktop's `REMOTE_LOCK_DIR` ignores `HERMES_HOME`).
+    `user-tmpfiles.d/home-leftovers.conf` removes them with `r` lines, which only ever delete an empty directory, and `bootstrap.d/home-tmpfiles.sh` enables the user unit that applies it at login.
+    Login-only is deliberate: the dirs return during a session (Claude Code writes `~/.claude/ssh` while a session runs, observed 2026-11-30), a watcher was declined.
+    Hermes' `computer-use install` pollutes other harnesses at the same time (the cua-driver MCP block in the tracked Codex config, skill links in every harness root); the skills step rehomes the links, and the config block is reverted by hand when it appears.
+Skill links an installer writes into `$HOME` roots (Omarchy's, Superwhisper's, cua-driver's) are the skills step's job ([ADR-0068](adr/0068-xdg-agent-skill-roots.md)): add a vendor to its table.
+
 ### Known Exception: `~/.xsession-errors`
 Unfixable in userspace: LightDM writes it internally, compiled into the daemon (`strings /usr/sbin/lightdm` shows the literal path), before our `session-wrapper` (`/usr/sbin/lightdm-session`, not `/etc/X11/Xsession`) even runs.
 No env var, patch, or symlink reaches it.
