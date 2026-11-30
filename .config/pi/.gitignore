@@ -45,4 +45,5 @@ agent/skills/omarchy
 agent/skills/diagnose-crash
 agent/skills/omarchy-app
 agent/skills/superwhisper
+agent/skills/cua-driver
 agent/skills/herdr/

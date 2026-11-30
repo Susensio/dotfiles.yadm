@@ -53,3 +53,6 @@ Not into `$XDG_CONFIG_HOME/.agents/skills`: that generic root is read only by pr
 
 2026-11-20: the installed Omarchy now writes one root the 4.0.4 tree did not — Antigravity's `~/.gemini/config/skills`, from migration and provisioning.
 No redirect variable exists (the original Decision's ground for not keeping it), so it gets the generic-`.agents` treatment instead: the skills step unconditionally drops links keyed on Omarchy's tree, and a warning pass derived from the agents table flags whatever remains in a `$HOME` skill root — closing this record's "nothing warns when one appears" limitation for known writers; a new root still needs its own drop line or table entry, and a warning, to be handled.
+
+2026-11-30: cua-driver's installer, run by Hermes' computer-use install on 2026-11-28, links its skill into `~/.claude/skills` whatever `CLAUDE_CONFIG_DIR` says, and adds an MCP entry to the Codex config.
+It joined the vendors table, keyed on `~/.cua-driver/skills`; the per-agent drop now also removes vendor links, not only Omarchy's, because the loop had dropped a vendor's links only from the generic `~/.agents` root and a vendor link in `~/.claude/skills` surfaced only as an "Unknown skill" warning.

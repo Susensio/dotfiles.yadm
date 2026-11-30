@@ -45,13 +45,22 @@ drop_skill_links() {
 
 # Vendors whose installers link skills into the same $HOME roots Omarchy uses
 # (ADR-0068 Corrections): name|skills root the vendor writes
-vendors=("superwhisper|/opt/superwhisper/assets/agent-skill")
+# cua-driver's installer (~/.cua-driver), run by Hermes' computer-use install,
+# links its skill into ~/.claude/skills whatever CLAUDE_CONFIG_DIR says.
+vendors=(
+  "superwhisper|/opt/superwhisper/assets/agent-skill"
+  "cua-driver|$HOME/.cua-driver/skills"
+)
 
 for spec in "${agents[@]}"; do
   IFS='|' read -r agent home_root xdg_sub var <<<"$spec"
 
   if [[ -n $home_root && -n ${!var:-} ]]; then
     drop_skill_links "$HOME/$home_root/skills" "$skills_root"
+    for vendor in "${vendors[@]}"; do
+      IFS='|' read -r _ vroot <<<"$vendor"
+      drop_skill_links "$HOME/$home_root/skills" "$vroot"
+    done
   fi
 
   command -v "$agent" &>/dev/null || continue

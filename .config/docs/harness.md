@@ -20,6 +20,8 @@ Codex keeps its own agent definitions, permissions, and runtime settings; the sy
 Some Claude and Pi skills are symlinked when one harness-neutral procedure serves both; others have the same name but separate implementations because their workflows and context budgets differ.
 A change to an independently maintained skill should not be copied to the other harness merely for symmetry.
 
+An installer that links a skill into a harness root (Superwhisper's setup-user, cua-driver's install) writes the `$HOME`-relative one, ignoring the config-dir variables, so the skills bootstrap step rehomes it into each installed harness's XDG skills root and warns about an unknown link left behind; a new vendor joins its table, keyed on the tree it links to ([ADR-0068](adr/0068-xdg-agent-skill-roots.md); on Omarchy the step is `yadm/bootstrap.d/omarchy##distro.omarchy/skills.sh`).
+
 ## Claude Code
 
 Claude's configuration applies across projects for this user.
