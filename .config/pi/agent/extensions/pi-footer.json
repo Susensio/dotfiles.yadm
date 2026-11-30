@@ -148,9 +148,9 @@
           "hideWhenEmpty": true,
           "icon": "",
           "text": "-",
-          "fg": "default",
+          "fg": "pi:warning",
           "bg": "default",
-          "bold": false,
+          "bold": true,
           "externalStatusKey": "pi-permission-system",
           "trimValue": 0,
           "preserveTrimStyles": true
