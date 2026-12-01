@@ -1,0 +1,5 @@
+#!/bin/bash
+# `omarchy update` skips marketplace plugins (omacom/omarchy#10021); unreviewed pull accepted in ADR-0143.
+# `|| true`: the closing rescan's 2 s timeout fails the command after a good update (omacom/omarchy#11115).
+
+omarchy plugin update --yes || true
