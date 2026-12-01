@@ -5,9 +5,10 @@
 branding/
 # Downloaded clones, maintained by plugin lifecycle hooks (ADR-0072).
 plugins/akitaonrails.ai-usagebar/
-plugins/io.github.poctek.hyprland-submap/
-plugins/rohaquinlop.agent-collectors/
 plugins/crmne.hyprmoncfg/
 plugins/superwhisper-panel
 # Lock file omarchy-dictation takes while it switches backends
 defaults/*.lock
+plugins/thefreshoffice.speaker-calibrator/
+plugins/io.github.juancasanueva.plugin-manager/
+plugins/jesseburlamaque.omarchy-find/

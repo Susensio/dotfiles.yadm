@@ -142,3 +142,6 @@ o.bind("SHIFT + PRINT", "Extract text (OCR)", "omarchy-capture-text")
 o.bind("CTRL + PRINT", "Scan QR code", "omarchy-capture-qr")
 o.bind("ALT + PRINT", "Color picker", "pkill hyprpicker || hyprpicker -a")
 require("hypr.region-picker")
+
+-- Omarchy Find file search overlay
+o.bind("SUPER+F", "Find files & folders", "omarchy-shell shell toggle jesseburlamaque.omarchy-find")

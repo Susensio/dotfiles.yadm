@@ -51,7 +51,7 @@
         },
         {
           "id": "akitaonrails.ai-usagebar",
-          "lastSelectedEntryId": "opencode-go",
+          "lastSelectedEntryId": "anthropic@sn",
           "showAll": true,
           "showProvider": false,
           "showValue": true
@@ -81,7 +81,19 @@
       ],
       "tray": [
         {
+          "id": "thefreshoffice.speaker-calibrator"
+        },
+        {
           "id": "superwhisper.panel"
+        },
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "io.github.juancasanueva.plugin-manager"
+        },
+        {
+          "id": "jesseburlamaque.omarchy-find"
         }
       ]
     },
@@ -91,10 +103,6 @@
     "lock": 900,
     "screensaver": 300
   },
-  "plugins": [
-    {
-      "id": "rohaquinlop.agent-collectors"
-    }
-  ],
+  "plugins": [],
   "version": 1
 }
