@@ -112,6 +112,8 @@ Omarchy's own Alt + Space and Right Alt keys stay unbound, since `hypr/hyprland.
 `mise/conf.d/omarchy.toml##distro.omarchy` declares `superwhisper-bin`; pacman does not run its per-user setup, so `bootstrap.d/omarchy##distro.omarchy/superwhisper.sh` runs `omarchy-install-dictation-superwhisper --background` once, where `superwhisper.service` is not yet enabled.
 That setup links the vendor's bar panel and agent skill into this tree; the panel link is ignored, and the skill link is rehomed into each installed agent's XDG skills root by the skills bootstrap step (ADR-0068 Corrections), because setup-user and Omarchy's migrations keep rewriting the `$HOME` copies.
 
+Measured speed, quality and fallback behaviour of its modes are in [dictation.md](dictation.md).
+
 ## Patching Omarchy bugs
 
 A bug in an Omarchy system file that has a PR upstream gets a step in `bootstrap.d/omarchy/bugfix/`, one per PR, linking it ([ADR-0057](adr/0057-omarchy-bugfix-patch-steps.md)).
