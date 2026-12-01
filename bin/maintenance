@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Report what may need action: GitHub links in tracked files whose issue, PR or
 # discussion has since closed, unread GitHub activity, open PRs of ours that
-# need work, and local drift. Reports only; the /maintenance pi prompt judges
+# need work, failing CI on our repo, and local drift. Reports only; the /maintenance pi prompt judges
 # the findings (docs/adr/0096).
 # Usage: maintenance [--new | --ack-templates]
 #   --new            print only items no earlier --new run printed, and remember them
@@ -83,6 +83,19 @@ open_prs() {
      (if (.commits.nodes[0].commit.statusCheckRollup.state // "") | test("FAILURE|ERROR") then "checks failing" else empty end)] as $why |
     select($why | length > 0) |
     "  \(.repository.nameWithOwner)#\(.number) \($why | join(", ")): \(.title)"'
+}
+
+# The latest finished run of each workflow on the default branch, if it failed.
+ci_failures() {
+  local repo
+  repo=$(yadm remote get-url origin 2>/dev/null | sed -E 's|.*github\.com[:/]||; s|\.git$||')
+  [[ -n $repo ]] || return 0
+  timeout 30 gh run list -R "$repo" -b "$(yadm branch --show-current)" -L 30 \
+    --json workflowName,conclusion,status,databaseId,displayTitle |
+    jq -r '[.[] | select(.status == "completed")] | group_by(.workflowName)[] | .[0] |
+      select(.conclusion == "failure") |
+      "  CI \(.workflowName) failing",
+      "    gh run view \(.databaseId) --log-failed: \(.displayTitle)"'
 }
 
 # CI runs are noise here: failing checks on our own PRs come from open_prs.
@@ -228,7 +241,7 @@ section() { # <title> <lines>
 }
 
 skipped=()
-resolved="" prs="" activity=""
+resolved="" prs="" activity="" ci=""
 locs=$(locations)
 if ! command -v gh &>/dev/null; then
   skipped+=("GitHub: gh is not installed")
@@ -249,11 +262,14 @@ else
   else
     skipped+=("GitHub notifications: request failed")
   fi
+  if ! ci=$(ci_failures 2>/dev/null); then
+    skipped+=("GitHub: CI runs request failed")
+  fi
 fi
 
 report=$(
   section "Resolved upstream" "$resolved"
-  section "Needs you" "$(printf '%s\n' "$prs" "$activity" | sed '/^$/d')"
+  section "Needs you" "$(printf '%s\n' "$prs" "$activity" "$ci" | sed '/^$/d')"
   section "Local" "$(local_drift)"
 )
 
