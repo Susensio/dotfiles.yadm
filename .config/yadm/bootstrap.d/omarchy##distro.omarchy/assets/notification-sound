@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Ring for each notification arrival; the shell's daemon plays no sound of its own.
+# Mirrors Omarchy PR #18747's arrival sound without patching the package.
+# ../notification-sound.sh installs it into ~/.local/libexec and runs it as a user service.
+set -uo pipefail
+
+# Play a file by path, or leave empty to play the theme's arrival event below.
+sound=
+event=message-new-instant
+# Seconds of quiet after the last arrival before it rings: a burst is one sound.
+window=0.5
+# A stream of arrivals never stays quiet; ring anyway after this long.
+limit_ms=1500
+
+quiet=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/notifications/quiet.json
+name=$event
+pending=0
+since=0
+
+ring() {
+  # Do Not Disturb records a notification but shows none, so stay silent.
+  grep -q '"dnd":true' "$quiet" 2>/dev/null && return
+  if [[ -n $sound ]]; then
+    canberra-gtk-play -f "$sound" >/dev/null 2>&1 &
+  else
+    canberra-gtk-play -i "$name" >/dev/null 2>&1 &
+  fi
+}
+
+now() { date +%s%N; }
+
+busctl --user monitor --json=short \
+  --match="type='method_call',interface='org.freedesktop.Notifications',member='Notify'" |
+  # One short line per call, so neither a large hint nor a slow read loses one.
+  jq --unbuffered -r '.payload.data
+    | [.[1], ((.[6]["suppress-sound"].data // false) | tostring), (.[6]["sound-name"].data // "")]
+    | @tsv' |
+  while :; do
+    if IFS=$'\t' read -r -t "$window" replaces suppress wanted; then
+      # A replacement changes a card that already made its sound.
+      [[ $replaces == 0 ]] || continue
+      [[ $suppress == true ]] && continue
+      # A themed event name, never a sender-supplied path.
+      if [[ $wanted =~ ^[a-zA-Z0-9._-]{1,64}$ ]]; then name=$wanted; else name=$event; fi
+      ((pending)) || since=$(now)
+      pending=1
+      if (($(now) - since > limit_ms * 1000000)); then
+        ring
+        pending=0
+      fi
+    else
+      status=$?
+      # read exits above 128 on its timeout, and 1 at end of input.
+      ((status > 128)) || break
+      if ((pending)); then
+        ring
+        pending=0
+      fi
+    fi
+  done

@@ -63,6 +63,7 @@ Hyprland cannot read `colors.toml` at load time, so `hypr/looknfeel.lua` require
 `themed/shell.toml.tpl` pins only the bar surface to the theme's `darker_background`, shadowing the stock shell template that renders every other surface; a machine-level `omarchy/shell.toml` key would win over the rendered file.
 `themed/pi.json.tpl` renders the stock Pi template's roles from other colors: tool titles and syntax variables from the foreground, links from the theme's blue, tool output from a foreground/bright-blue mix, and the running and finished tool boxes from the theme's green and cyan, leaving the accent to Pi's prompt and spinner rather than to every panel and border.
 Herdr has no theme file, so the `theme-set.d/herdr` hook writes `[theme] name` into the tracked `herdr/config.toml` and `herdr/scratchpad.toml`: the built-in a user theme names in its `herdr.theme`, a mapped built-in for a stock theme, otherwise `terminal` ([ADR-0099](adr/0099-herdr-builtin-theme-per-omarchy-theme.md)).
+Hermes Desktop paints its xterm.js panes with VS Code's palette and reads no theme file, so `bin/omarchy-palette` carries its ANSI slots over OSC 4 instead: the `theme-set.d/palette` hook pushes them to the panes already open, and `fish/conf.d/30_omarchy_palette.fish` adopts them on a new one, which is the only way a tab opened after a switch gets them. OSC 11 stays out because the pane owns its surface.
 Running Pi sessions once missed `omarchy-theme-set-pi`'s atomic replace of their theme file, because Bun's `fs.watch` reported a rename only under the temporary file's name ([oven-sh/bun#36328](https://github.com/oven-sh/bun/issues/36328), fixed in Bun 1.4.0); a `theme-set.d/pi` hook touched the file again to trigger the reload.
 Pi 1.5.0's release binary is built on Bun 1.4.4 ([PR #11319](https://github.com/earendil-works/pi/pull/11319)), so the hook was dropped on 2026-11-05 without a live theme-switch test; if a running Pi stops following theme changes, restore it from git history.
 The step renders files only: running apps retint through Omarchy's theme-set hook, and the rest of what a theme ships — backgrounds, icons — still arrives only with a theme set, so editing one of those wants an explicit `omarchy-theme-refresh`.
@@ -78,6 +79,7 @@ A plugin removed without `omarchy plugin remove` is restored on the next bootstr
 Locally authored plain-file plugins remain trackable beside the ignored clones: add their files to yadm explicitly, including copies created by `omarchy plugin clone`.
 A newly installed plugin still needs a shell restart to appear.
 Omamail's manifest declares no `keepLoaded`, so Omarchy's panel loader destroyed its window between summons and every open rebuilt it (1303–1653 ms here, against 96–158 ms once resident); the key is carried as a commit on the clone's fork until [huacnlee/omamail#464](https://github.com/huacnlee/omamail/pull/464) ships it, with the clone's `origin` on that fork and `upstream` on huacnlee's ([ADR-0106](adr/0106-omamail-keep-loaded-patch.md) for the key, [ADR-0122](adr/0122-plugin-patch-on-fork.md) for the carrier).
+`omarchy update` does not update marketplace plugins; `omarchy/hooks/post-update.d/plugins.hook` runs `omarchy plugin update --yes` after it ([ADR-0143](adr/0143-auto-update-plugins-post-update.md)).
 Editing a plugin's code does not reach the widget the bar is already showing: the shell logs `Local plugin changed, reloading: <id>` and recompiles the plugin, but the mounted bar instance survives, and `omarchy-shell shell rescanPlugins` does not replace it — only `omarchy restart shell` does.
 Verified 2026-09-30 with a `Component.onCompleted` marker in a plugin's bar widget: the reload line appeared and the marker never fired.
 
@@ -86,6 +88,21 @@ Verified 2026-09-30 with a `Component.onCompleted` marker in a plugin's bar widg
 Omarchy's `default/hypr/envs.lua` puts `/usr/share/omarchy/bin` first on `PATH` for everything Hyprland starts, and its `autostart.lua` imports that into the user manager, so a wrapper in `~/bin/overrides` would never be reached in the session.
 `bootstrap.d/omarchy/bugfix/hypr-envs-path.sh` patches the prepend out until the upstream fix ships ([ADR-0057](adr/0057-omarchy-bugfix-patch-steps.md)); a relogin applies it.
 `bin/overrides/omarchy-theme-set-tmux` disables Omarchy's tmux retint; `omarchy-theme-set` runs its updaters through `bash -lc`, so the override is reached, and the theme-set hook owns that work instead ([ADR-0075](adr/0075-omit-omarchy-tmux-updater.md)).
+
+## Notification sound
+
+Omarchy's notification daemon draws every toast and plays no sound, so `bootstrap.d/omarchy##distro.omarchy/notification-sound.sh` installs `~/.local/libexec/notification-sound`, run by `notification-sound.service` for the graphical session ([ADR-0141](adr/0141-notification-sound-watcher.md)).
+It watches the `Notify` call on the session bus and plays the sound theme's arrival event through `canberra-gtk-play`, honouring the sender's `sound-name` and `suppress-sound` hints, ringing a burst once half a second after it settles and a stream that never settles at most every 1.5 s, and staying silent while `quiet.json` reports Do Not Disturb.
+Every app's toast rings, Hermes Desktop's session-finished notices among them, because the shell is the only route to the screen.
+The sound is selected in three places, cheapest first:
+
+- `event=` at the top of `assets/notification-sound` names the theme event (default `message-new-instant`); `sound=` takes a file path instead and then wins over a sender's `sound-name`, and `window`/`limit_ms` set the debounce.
+  Rerunning the step installs the edited script and restarts the service.
+- Any sender can pick the event with the `sound-name` hint, or refuse the sound with `suppress-sound`, without touching this repo.
+- The theme itself: an `index.theme` and `stereo/<event>.oga` under `~/.local/share/sounds/<theme>`, selected with `gsettings set org.gnome.desktop.sound theme-name <theme>`, changes what every event resolves to.
+
+A candidate event can be tried with `canberra-gtk-play -i <event>`; `/usr/share/sounds/freedesktop/stereo` lists the stock ones.
+The step disables the service and exits once Omarchy's own plugin sounds an arrival ([PR #18747](https://github.com/omacom/omarchy/pull/18747)), which it recognises by `canberra-gtk-play` in `Service.qml`.
 
 ## Dictation (Superwhisper)
 
