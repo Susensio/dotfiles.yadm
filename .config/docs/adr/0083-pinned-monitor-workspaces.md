@@ -25,3 +25,10 @@ A workspace moved by hand returns to its pinned monitor when it is next created.
 Accepted: the side screen's bar still highlights the main screen's workspace.
 Hiding it needs a cloned `omarchy.bar` filtering its screens, which was tried and dropped to avoid maintaining a fork of the bar; Omarchy has no per-screen bar setting and Hyprland's layer rules cannot hide one screen's surface, so an upstream bar option is the way back to it.
 Accepted: hyprmoncfg's workspace rules carry no `default`, so after a hotplug or login the side screen may open on another number until Super + 0.
+
+## Corrections
+
+2026-12-01: Omarchy 4.5 fixed the bar highlight this record accepted as a limitation.
+Its workspace widget now shows each monitor's own block and highlights that monitor's active workspace, so the side screen's bar no longer shows the main screen's number (read from the 4.5.0-3 source, not observed on the dock).
+Omarchy had drawn one bar per monitor since 4.0 (issue [#8183](https://github.com/omacom/omarchy/issues/8183)); what 4.5 changed is the per-monitor state each bar reads.
+The pinning here still replaces the per-monitor blocks by stubbing `o.workspaces.reconcile`, so the widget's block lookup is untested under it.
