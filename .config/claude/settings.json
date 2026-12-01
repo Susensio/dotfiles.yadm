@@ -117,12 +117,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/home/susensio/.config/claude/hooks/herdr-agent-state.sh' session",
+            "command": "bash \"$XDG_CONFIG_HOME/herdr/scripts/claude-rules\"",
             "timeout": 10
-          },
+          }
+        ]
+      },
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
           {
             "type": "command",
-            "command": "bash \"$XDG_CONFIG_HOME/herdr/scripts/claude-rules\"",
+            "command": "bash '/home/susensio/.config/claude/hooks/herdr-agent-state.sh' session",
             "timeout": 10
           }
         ]
