@@ -19,6 +19,10 @@ width=${COLUMNS:-80}
 # past width-3 gets clipped to an ellipsis. One more keeps the tail off the edge.
 RIGHT_MARGIN=4
 BAR_W=16
+# NARROW=1 (set by the fallback below, or by hand) drops diff, agent, countdown
+# and shrinks bars so the line fits a phone-width terminal.
+NARROW=${NARROW:-}
+[ -n "$NARROW" ] && BAR_W=5
 # Fraction of the model's real window the ctx bar reads against, so the bar goes
 # red while there is still room to act. Answer quality decays continuously with
 # fill rather than falling off a cliff, so the useful signal is distance from a
@@ -52,7 +56,11 @@ add() {
   if [ "$cur_w" -eq 0 ]; then
     eval "$group=\$colored; ${group}_w=\$w"
   else
-    eval "$group=\"\$cur ${DIM}|${RESET} \$colored\"; ${group}_w=\$((cur_w + 3 + w))"
+    if [ -n "$NARROW" ]; then
+      eval "$group=\"\$cur \$colored\"; ${group}_w=\$((cur_w + 1 + w))"
+    else
+      eval "$group=\"\$cur ${DIM}|${RESET} \$colored\"; ${group}_w=\$((cur_w + 3 + w))"
+    fi
   fi
 }
 
@@ -105,7 +113,7 @@ fi
 # --- diff lines ---
 added=$(j '.cost.total_lines_added')
 removed=$(j '.cost.total_lines_removed')
-if [ -n "$added" ] || [ -n "$removed" ]; then
+if [ -z "$NARROW" ] && { [ -n "$added" ] || [ -n "$removed" ]; }; then
   [ -z "$added" ] && added=0
   [ -z "$removed" ] && removed=0
   add left "${ADD_C}+${added}${RESET}/${DEL_C}-${removed}${RESET}" "$((${#added} + ${#removed} + 3))"
@@ -114,7 +122,10 @@ fi
 # --- agent + model ---
 agent=$(j '.agent.name')
 model=$(j '.model.display_name')
-if [ -n "$agent" ] && [ -n "$model" ]; then
+if [ -n "$NARROW" ]; then
+  # Below 55 columns the model name is the first thing to go.
+  [ -n "$model" ] && [ "$width" -ge 55 ] && add right "${MODEL_C}${model}${RESET}" "${#model}"
+elif [ -n "$agent" ] && [ -n "$model" ]; then
   add right "${MODEL_C}${agent}${RESET}${DIM}/${RESET}${MODEL_C}${model}${RESET}" "$((${#agent} + 1 + ${#model}))"
 elif [ -n "$model" ]; then
   add right "${MODEL_C}${model}${RESET}" "${#model}"
@@ -132,8 +143,12 @@ ctx_size=$(j '.context_window.context_window_size')
 if [ -n "$ctx_tokens" ]; then
   ctx=$(awk -v t="$ctx_tokens" -v f="$SOFT_CTX_FRAC" -v w="$ctx_size" \
     'BEGIN { printf "%d", t / (w * f) * 100 + 0.5 }')
-  seg="${DIM}ctx${RESET} $(bar "$ctx") ${ctx}%"
-  add right "$seg" "$((4 + BAR_W + 2 + ${#ctx}))"
+  if [ -n "$NARROW" ]; then
+    add right "$(bar "$ctx") ${ctx}%" "$((BAR_W + 2 + ${#ctx}))"
+  else
+    seg="${DIM}ctx${RESET} $(bar "$ctx") ${ctx}%"
+    add right "$seg" "$((4 + BAR_W + 2 + ${#ctx}))"
+  fi
 fi
 
 # --- 5h rate limit + time to reset ---
@@ -163,7 +178,10 @@ if [ -n "$rl" ]; then
   fi
   seg="${DIM}limit${RESET} $(bar "$rl") ${pct}%"
   w=$((6 + BAR_W + 1 + ${#pct} + 1))
-  if [ -n "$countdown" ]; then
+  if [ -n "$NARROW" ]; then
+    seg="${DIM}5h${RESET} $(bar "$rl") ${pct}%"
+    w=$((3 + BAR_W + 1 + ${#pct} + 1))
+  elif [ -n "$countdown" ]; then
     seg="${seg} ${DIM}${countdown}${RESET}"
     w=$((w + 1 + ${#countdown}))
   fi
@@ -180,7 +198,11 @@ if [ "$left_w" -eq 0 ]; then
 fi
 
 gap=$((width - left_w - right_w - RIGHT_MARGIN))
-# Too narrow to right-align: fall back to a single separated line.
+# Too narrow to right-align: retry compact, else a single separated line.
+if [ "$gap" -lt 2 ] && [ -z "$NARROW" ]; then
+  printf '%s' "$input" | NARROW=1 COLUMNS=$width sh "$0"
+  exit 0
+fi
 if [ "$gap" -lt 2 ]; then
   printf '%b\n' "$left ${DIM}|${RESET} $right"
   exit 0
