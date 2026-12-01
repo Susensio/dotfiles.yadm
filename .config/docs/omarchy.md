@@ -128,15 +128,13 @@ The session snapshot `/run/user/1000/omarchy-keyboard-backlight-dell::kbd_backli
 The writer was a test, not the session: at 09:15:06 upstream's `system-sleep-ownership-migration-test.sh`, run from the PR #13729 worktree, stubbed only `brightnessctl` (empty stdout, exit 0), so the new hook's real `omarchy-brightness-keyboard off` saved that empty read into the host's `XDG_RUNTIME_DIR`; the failing assertion in the same run and the stub's replacement 26 s later (PR commit `996da554`) confirm it.
 The malformed snapshot was removed; a test that runs Omarchy commands must stub them or set its own `XDG_RUNTIME_DIR`.
 
-`bugfix/keyboard-backlight-hibernate.sh` applies [Omarchy PR #13729](https://github.com/omacom/omarchy/pull/13729) to the `system-sleep/keyboard-backlight` hook that `omarchy-hibernation-setup` installs: it zeroed the backlight before hibernation (an ASUS S4 workaround) and never restored it, so a suspend-then-hibernate woke with the light off.
-The hook now calls `omarchy-brightness-keyboard off` before hibernating and `restore` after resume, sharing the command's save/restore; plain suspend is untouched.
-The PR was closed on 2026-10-29 in favour of [#15908](https://github.com/omacom/omarchy/pull/15908), which changes only `omarchy-brightness-keyboard` (a second blank no longer saves its own 0); Omarchy 4.5.0's hook still zeroes the backlight before hibernation with no restore, so the step stays.
-Both steps act on the laptop's `*kbd_backlight*` LED only: the Logitech MX Keys backlight is firmware-managed, creates no such LED node and its own brightness keys emit no input event, so it stays out of this handling ([ADR-0085](adr/0085-mx-keys-backlight-out-of-scope.md)).
+The `keyboard-backlight-hibernate` step was dropped on 2026-11-23: the installed hook already calls `omarchy-brightness-keyboard off` before hibernating and `restore` after resume (checked against `omarchy 4.5.0-3`), so the patch no longer applies; plain suspend is untouched by it.
+The hook covers the laptop's `*kbd_backlight*` LED only: the Logitech MX Keys backlight is firmware-managed, creates no such LED node and its own brightness keys emit no input event, so it stays out of this handling ([ADR-0085](adr/0085-mx-keys-backlight-out-of-scope.md)).
 
 `bugfix/nightlight-schedule-refresh.sh` fixes [issue #8286](https://github.com/omacom/omarchy/issues/8286): the bar's night light indicator missed hyprsunset's scheduled switches, so it re-probes a second past every minute, when hyprsunset lands them.
 A temperature set with raw `hyprctl` shows in the bar within a minute; Omarchy's toggle still updates it at once.
 
-`bugfix/pi-theme-agent-dir.sh` applies [Omarchy PR #13693](https://github.com/omacom/omarchy/pull/13693): `omarchy-theme-set-pi` hardcoded `~/.pi/agent`, so a machine that sets `PI_CODING_AGENT_DIR` had the theme file and the activated setting written where pi never reads them, as reported in [issue #13691](https://github.com/omacom/omarchy/issues/13691).
+The `pi-theme-agent-dir` step was dropped on 2026-11-23: the packaged `omarchy-theme-set-pi` already honours `PI_CODING_AGENT_DIR` (checked against `omarchy 4.5.0-3`). [Issue #13691](https://github.com/omacom/omarchy/issues/13691) is still open for the skills-link half.
 
 `bugfix/power-discharging.sh` applies [Omarchy PR #13016](https://github.com/omacom/omarchy/pull/13016): the power panel treats a battery still discharging after a plug-change settle window as draining, even when a stale USB-C source keeps UPower's global `onBattery` false.
 

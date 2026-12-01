@@ -78,16 +78,15 @@ Setup and the standing oddities are in `docs/omarchy.md`; `~/Projects/omarchy` i
 Each is an ADR-0057 step under `yadm/bootstrap.d/omarchy/bugfix/`; delete it once its PR ships.
 
 - `uwsm-mise-shims.sh`: [#13364](https://github.com/omacom/omarchy/pull/13364) drops `10-omarchy`'s `mise activate bash --shims`, which put the shims ahead of `environment.d`'s `PATH`.
+  #13364 was closed 2026-11-23 as superseded by [#19891](https://github.com/omacom/omarchy/pull/19891), which replaces the line with a fork-free prepend that dedupes instead; keep the step until the packaged file carries that block (the patch then stops applying).
 - `hypr-envs-path.sh`: [#13351](https://github.com/omacom/omarchy/pull/13351) drops the `PATH` prepend from `default/hypr/envs.lua`.
 - `keybindings-menu-submaps.sh` was dropped after 4.5: with no submap bindings left (ADR-0076) it patched a menu that had nothing to group, and the patch no longer applies.
-- `keyboard-backlight-hibernate.sh`: [#13729](https://github.com/omacom/omarchy/pull/13729) restores the backlight after hibernation, which the pre-hibernate hook sets to 0 with no `post` restore.
-  Closed 2026-10-29 in favour of #15908, which does not touch the hook (4.5.0-3 still zeroes with no restore); a reopen request was posted 2026-11-06 and is unanswered (checked 2026-11-11), so the step stays.
+- `keyboard-backlight-hibernate.sh` was dropped on 2026-11-23: the installed hook already calls `omarchy-brightness-keyboard off` before hibernating and `restore` after resume, so the patch no longer applies (checked against `omarchy 4.5.0-3`).
   Observe the next suspend-then-hibernate resume.
 - `nightlight-schedule-refresh.sh`: [#13684](https://github.com/omacom/omarchy/pull/13684) (worktree `~/Projects/omarchy-nightlight`) re-probes hyprsunset a second past every minute, so the 07:00/20:00 switches reach the bar ([issue #8286](https://github.com/omacom/omarchy/issues/8286)); `nightlight-probe-guard.patch` drops a probe that lands while a toggle is applying.
   Observe the next scheduled switches, including one crossed while suspended.
   [hyprwm/hyprsunset#95](https://github.com/hyprwm/hyprsunset/pull/95) (per-profile `on-switch`) merged 2026-10-09, but the newest release is still v0.4.0 (2026-07-13) and the installed binary has no `on-switch` flag, so the polling stays until the first release after v0.4.0 ships (checked 2026-11-11; no later tag exists yet); `on-switch = omarchy-shell -q nightlight refresh` in `hypr/hyprsunset.conf` then replaces it.
-- `pi-theme-agent-dir.sh`: applies [#13693](https://github.com/omacom/omarchy/pull/13693), so `omarchy-theme-set-pi` honours `PI_CODING_AGENT_DIR` ([issue #13691](https://github.com/omacom/omarchy/issues/13691)).
-  #13693 closed unmerged 2026-11-07 for review-queue hygiene; #13691 is still open and 4.5.0-3 still hardcodes the path, so the patch stays (checked 2026-11-11).
+- `pi-theme-agent-dir.sh` was dropped on 2026-11-23: the packaged `omarchy-theme-set-pi` already honours `PI_CODING_AGENT_DIR` (checked against `omarchy 4.5.0-3`), so the patch no longer applies. #13693 stayed closed unmerged; #13691 is still open for the skills-link half.
 - `default-editor-mime.sh`: applies [#7446](https://github.com/omacom/omarchy/pull/7446), so text files opened from a file manager follow the menu's editor; `mime.sh` points at its handler and keeps doing so after the step goes.
   A review proposing the handler in the shipped `mimeapps.list` instead is on the PR, branch `default-editor-handler-review` on the fork; refresh the patch if the PR adopts it.
 - `default-filemanager.sh`: applies [#10542](https://github.com/omacom/omarchy/pull/10542), a Defaults entry for the file manager; Super + E calls its `omarchy-launch-filemanager`, so revert that binding if the PR is rejected.
