@@ -15,7 +15,9 @@ pane_gaps = true
 window_title = "[{workspace}] {tab} - {terminal_title}"
 sidebar_collapsed_mode = "hidden"
 tab_bar_right = [
-  { type = "command", command = "\"$HERDR_BIN_PATH\" workspace list | jq -r --arg id \"$HERDR_ACTIVE_WORKSPACE_ID\" '.result.workspaces[] | select(.workspace_id == $id) | .label'", interval_seconds = 1, timeout_seconds = 2 },
+  # Empty output hides the entry; SSH_CONNECTION is only set if the server was started from the ssh session.
+  { type = "command", command = "[ -n \"$SSH_CONNECTION\" ] && printf '@%s' \"$(hostname -s)\"", interval_seconds = 60, timeout_seconds = 2 },
+  # { type = "command", command = "\"$HERDR_BIN_PATH\" workspace list | jq -r --arg id \"$HERDR_ACTIVE_WORKSPACE_ID\" '.result.workspaces[] | select(.workspace_id == $id) | .label'", interval_seconds = 1, timeout_seconds = 2 },
 ]
 agent_panel_sort = "priority"
 
