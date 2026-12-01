@@ -101,7 +101,6 @@
   Two shapes: inside `fp_device_close_sync` (2026-10-23, 11-05), and on 2026-11-21 at `fprint-tod-goodix.c:578` about a second after `verify_cb: result verify-match`, so the blob can die after it has already delivered a match.
   That resume also failed the restart itself: the resume hook's first process logged `OperationInProgress` for the sleep inhibitor, spent its start timeout in `Preparing devices for resume` and was killed, so the hook and the sleep operation overlap rather than only racing the USB re-enumeration.
 - gmailctl | New-machine setup for the private `Susensio/gmailctl-config` repo (Gmail filters and their delayed-rule Apps Script, private because they name people and providers): a bootstrap step cloning it to `~/.config/gmailctl` when `gh` is authenticated, plus an ADR for the private companion repo; `credentials.json` is git-crypted there with the vault key (ADR-0117) and `token.json` is minted by `gmailctl auth` on each machine.
-- gmailctl | Publish the OAuth client shared by omamail and gmailctl out of Testing mode, so its tokens stop expiring every 7 days; needs app branding and a privacy-policy URL.
 
 ## Omarchy migration
 
