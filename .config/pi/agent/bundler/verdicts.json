@@ -37,9 +37,10 @@
   },
   "@gotgenes/pi-permission-system": {
     "decision": "bundle",
-    "reason": "#src/* imports map to extensionless targets esbuild will not resolve; aliased to ./src. Other extensions reach its service through Symbol.for slots on globalThis, so a bundled copy and a source copy coexist. web-tree-sitter stays external so its wasm is located where it was installed. parser.ts resolves the wasm with createRequire(import.meta.url), which still walks up from <pkg>/.pi-bundler/ to the same hoisted node_modules.",
+    "reason": "#src/* imports map to extensionless targets esbuild will not resolve; aliased to ./src. jsonc-parser's main is a UMD bundle whose relative requires break once inlined, so it is aliased to the package's ESM entry. Other extensions reach its service through Symbol.for slots on globalThis, so a bundled copy and a source copy coexist. web-tree-sitter stays external so its wasm is located where it was installed. parser.ts resolves the wasm with createRequire(import.meta.url), which still walks up from <pkg>/.pi-bundler/ to the same hoisted node_modules.",
     "alias": {
-      "#src": "./src"
+      "#src": "./src",
+      "jsonc-parser": "../../jsonc-parser/lib/esm/main.js"
     },
     "externals": [
       "web-tree-sitter"
