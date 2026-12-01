@@ -64,27 +64,6 @@
           "size": 6
         },
         {
-          "aiAgent": "Claude",
-          "aiChatResetAt": 1792827477644,
-          "aiModel": "",
-          "appearance": "System",
-          "calendarRemindersEnabled": true,
-          "calendarSnoozeMinutes": 5,
-          "contentDirection": "Auto",
-          "defaultQuery": "in:inbox",
-          "heavyMessageRendering": "Show plain text first",
-          "id": "omamail",
-          "maxMessages": 50,
-          "notifyNewMail": "On",
-          "oauthPort": 9481,
-          "refreshIntervalSec": 120,
-          "showBarIcon": true,
-          "suggestEvents": false,
-          "undoSendSeconds": 10,
-          "unifiedCalendarView": false,
-          "unifiedMailboxes": false
-        },
-        {
           "id": "omarchy.bluetooth"
         },
         {

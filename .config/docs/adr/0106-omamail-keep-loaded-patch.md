@@ -1,6 +1,6 @@
 # ADR-0106: Declare Omamail's keepLoaded in the plugin clone from a bugfix step, instead of waiting for the release or wrapping omarchy plugin update
 
-Status: Superseded in part by [ADR-0122](0122-plugin-patch-on-fork.md) — the carrier is a commit on the user's fork, not a bootstrap step; the keepLoaded reasoning and its measurements stand
+Status: Superseded 2026-12-01 — upstream rebuilt Omamail as a standalone app with no panel and PR #464 closed, so the patch was dropped and the plugin removed (no conversation grouping for Gmail, [omamail#465](https://github.com/huacnlee/omamail/issues/465)); earlier: superseded in part by [ADR-0122](0122-plugin-patch-on-fork.md) — the carrier is a commit on the user's fork, not a bootstrap step; the keepLoaded reasoning and its measurements stand
 Date: 2026-11-06
 
 ## Context

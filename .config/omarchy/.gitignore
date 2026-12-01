@@ -8,7 +8,6 @@ plugins/akitaonrails.ai-usagebar/
 plugins/io.github.poctek.hyprland-submap/
 plugins/rohaquinlop.agent-collectors/
 plugins/crmne.hyprmoncfg/
-plugins/omamail/
 plugins/superwhisper-panel
 # Lock file omarchy-dictation takes while it switches backends
 defaults/*.lock

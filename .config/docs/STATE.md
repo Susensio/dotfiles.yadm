@@ -38,14 +38,6 @@ The flow and its decisions are in [`docs/secrets.md`](secrets.md) and ADR-0115; 
 
 - Left on nuc: the fossil autostash of the moot link rewrite (`yadm stash drop`), and a logout/login for `environment.d`.
 
-## Omamail keepLoaded patch (2026-11-06)
-
-Goal: Omamail's window appears as soon as the bar icon is clicked, instead of rebuilding its whole QML composition on every summon (~1.3 s here).
-Omarchy's panel loader keeps a plugin's panel between summons only when its manifest sets `keepLoaded`, so the key belongs in Omamail's manifest; [huacnlee/omamail#464](https://github.com/huacnlee/omamail/pull/464) carries it and [ADR-0106](adr/0106-omamail-keep-loaded-patch.md) holds the reasoning and the drop condition.
-Locally the clone's `origin` is `Susensio/omamail` and `upstream` is huacnlee's, with `keepLoaded` committed on the fork's `main`, so `omarchy plugin update omamail` fast-forwards instead of refusing ([ADR-0122](adr/0122-plugin-patch-on-fork.md)); the bootstrap step that used to insert the line is gone.
-Finish it by resetting the fork to `upstream` and dropping it once a release carries the key.
-The resident panel costs about 40 MB of shell RSS and lives for the session; a leak across a long session is unverified.
-
 ## pi-permission-system cd home-prefix patch (2026-10-24)
 
 The patch library carries `pi-permission-cd-home-prefix`, the `~` / `~/…` cd-target fold, because 41.0.0 resolves a relative token after such a `cd` against the session cwd and asks about a path that does not exist.
