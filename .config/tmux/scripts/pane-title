@@ -46,16 +46,19 @@ main() {
   local cmd="${1:-}"
   local raw_title="${2:-}"
   local sep="${3:- }"
+  local icon_cmd="$cmd"
 
   # Remote pane: the local command is just ssh. The remote fish_title sends
-  # "[host] <command or cwd>", so show that part as if it were local.
+  # "[host] <command line or cwd>", so show that part as if it were local,
+  # with the icon of its first word.
   if [[ "$cmd" == @(ssh|mosh-client) && "$raw_title" =~ ^\[[^]]*\]\ (.+)$ ]]; then
     cmd="${BASH_REMATCH[1]}"
+    icon_cmd="${cmd%% *}"
     raw_title=""
   fi
 
   local icon
-  icon="$(get_icon "$cmd")"
+  icon="$(get_icon "$icon_cmd")"
 
   local extra_title
   extra_title="$(strip_redundant_cmd "$raw_title" "$cmd")"
