@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Chip text for a pane running an ssh/mosh client: "@host" as typed on the
+# command line, or "ssh" when it can't be found.
+# $1: pane tty.
+tty=${1#/dev/}
+
+if [[ -n "$tty" ]]; then
+  # Foreground process group only (stat has "+"): not a backgrounded tunnel.
+  while read -r pid stat comm; do
+    [[ "$stat" == *+* && "$comm" == @(ssh|mosh-client) ]] || continue
+    # /proc keeps argument boundaries, unlike `ps -o args`.
+    mapfile -d '' -t argv < "/proc/$pid/cmdline"
+    # ssh parses its own arguments: -G prints the config it would use, without
+    # connecting, and its "host" line is the destination as typed.
+    host=$(ssh -G "${argv[@]:1}" </dev/null 2>/dev/null | awk '$1 == "host" { print $2; exit }')
+    [[ -n "$host" ]] && { printf '@%s' "$host"; exit 0; }
+  done < <(ps -t "$tty" -o pid=,stat=,comm= 2>/dev/null)
+fi
+printf 'ssh'

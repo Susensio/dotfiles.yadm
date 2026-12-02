@@ -29,3 +29,5 @@ set-environment -gh PREFIX_ACTIVE_BG "{{ bright_blue }}"
 # half of yellow, and a light theme darkens it the same way.
 set-environment -gh MESSAGE_BG "{{ mix yellow foreground 25% }}"
 set-environment -gh MESSAGE_FG "{{ background }}"
+# Not every theme defines orange; mixing yellow and red always resolves.
+set-environment -gh SSH_BG "{{ mix yellow red 50% }}"
