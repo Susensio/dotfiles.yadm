@@ -4,6 +4,7 @@
 !/.config
 /.config/*
 !/.config/justfile
+!/.config/icons.csv
 !/.config/tests/
 !/.config/chromium-flags.conf
 !/.config/wl-relabel/
