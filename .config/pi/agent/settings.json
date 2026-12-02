@@ -13,7 +13,7 @@
     "npm:@mzwing/pi-permission-auto-review",
     "npm:pi-claude-bridge",
     "npm:pi-model-fallback-alias",
-    "npm:remote-pi",
+    { "source": "npm:remote-pi", "extensions": [], "skills": [] },
     "git:github.com/Susensio/pi-ask@feat/expand-answered-questions"
   ],
   "hideThinkingBlock": true,

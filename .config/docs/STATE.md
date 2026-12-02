@@ -1,5 +1,11 @@
 # State
 
+## remote-pi paused (2026-12-02)
+
+Disabled in `pi/agent/settings.json` (`extensions: []`, `skills: []`) because it prompts on every new session; no phone was ever paired.
+To resume: restore the plain `"npm:remote-pi"` entry, run `/remote-pi`, scan the QR code with the Remote Pi app, and decide between the community relay and a self-hosted one on `nuc` (`relay/` in the repo; the community relay sees routed plaintext).
+Phone prompts cannot approve desktop permission asks ([ADR-0130](adr/0130-remote-pi-phone-permissions.md)); `REMOTE_PI_HOME` is [remote_pi#359](https://github.com/jacobaraujo7/remote_pi/issues/359).
+
 ## Omarchy agent accounts on an XDG Claude home (2026-11-30, PR pending upstream)
 
 Goal: two Claude subscriptions in the Omarchy agents icon, with rotation near a limit.
