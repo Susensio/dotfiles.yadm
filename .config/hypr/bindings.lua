@@ -106,10 +106,16 @@ o.bind("SUPER + CTRL + A", "Audio panel", "omarchy-shell shell toggle omarchy.au
 o.bind("SUPER + CTRL + D", "Display panel", "omarchy-shell shell toggle omarchy.monitor")
 o.bind("SUPER + CTRL + P", "Power panel", "omarchy-shell shell toggle omarchy.power")
 
--- Dictation (Superwhisper auto-detects the language): Insert holds to record,
--- Shift + Insert toggles a latched session; release ends the held one.
-o.bind_hold("Insert", "Start dictation (hold)", "omarchy-dictation start", "Stop dictation (hold)", "omarchy-dictation stop")
-o.bind("SHIFT + Insert", "Toggle dictation", "omarchy-dictation toggle")
+-- Dictation: Insert holds to record, Shift + Insert toggles a latched session;
+-- Alt adds the same keys in Spanish. Each start sets the language first, so it
+-- stays on the last one used until the next start.
+local function dictate(lang, action)
+  return "bash -c 'superwhisper general set language \"\\\"" .. lang .. "\\\"\" >/dev/null; omarchy-dictation " .. action .. "'"
+end
+o.bind_hold("Insert", "Start dictation (hold)", dictate("en", "start"), "Stop dictation (hold)", "omarchy-dictation stop")
+o.bind("SHIFT + Insert", "Toggle dictation", dictate("en", "toggle"))
+o.bind_hold("ALT + Insert", "Start Spanish dictation (hold)", dictate("es", "start"), "Stop Spanish dictation (hold)", "omarchy-dictation stop")
+o.bind("ALT + SHIFT + Insert", "Toggle Spanish dictation", dictate("es", "toggle"))
 
 -- Laptop display; code:235 is xkb for KEY_SWITCHVIDEOMODE (evdev 227), sent by keyd for the F8 key (Super+P).
 o.bind("code:235", "Toggle laptop display", "omarchy-hyprland-monitor-internal toggle")

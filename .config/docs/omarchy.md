@@ -105,7 +105,9 @@ The step disables the service and exits once Omarchy's own plugin sounds an arri
 
 ## Dictation (Superwhisper)
 
-Superwhisper's cloud model is the dictation backend (`omarchy/defaults/dictation`), chosen on 2026-11-05 because it detects English and Spanish on its own, so one key serves both.
+Superwhisper's cloud model is the dictation backend (`omarchy/defaults/dictation`), chosen on 2026-11-05 for its English and Spanish detection.
+On 2026-12-04 `auto` mixed both languages inside English recordings and the CLI cannot limit detection to a pair, so the language is pinned to `en` and each start sets the language first: Insert and Shift + Insert set `en`, `Alt +` the same keys set `es`.
+The language stays on the last one used until the next start, so Superwhisper's own shortcut follows it.
 Voxtype was dropped then: Whisper picks one language token per clip, which forced a per-language key (`base.en` on Insert, multilingual `small` on Alt + Insert) and still wrote English speech in Spanish; its measurements are in this file's history before that date.
 `hypr/bindings.lua` calls `omarchy-dictation`, so the backend can change without rebinding: Insert holds to record, Shift + Insert toggles a latched session.
 Omarchy's own Alt + Space and Right Alt keys stay unbound, since `hypr/hyprland.lua` skips its dictation bindings (ADR-0055).
