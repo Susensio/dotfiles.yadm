@@ -17,6 +17,7 @@
 !/.config/nvim/
 !/.config/helix/
 !/.config/.helix/
+!/.config/.luarc.json
 !/.config/yadm/
 !/.config/fzf/
 !/.config/cidm/

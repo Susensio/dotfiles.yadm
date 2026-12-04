@@ -1,0 +1,8 @@
+{
+  "workspace": {
+    "ignoreDir": [
+      "/hermes", "/Hermes", "/chromium", "/pi", "/codex", "/claude", "/opencode",
+      "**/node_modules", "**/.venv", "**/venv", "**/__pycache__", "**/.cache", "**/target"
+    ]
+  }
+}
