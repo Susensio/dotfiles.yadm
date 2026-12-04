@@ -153,6 +153,10 @@ Its picker offers only Nautilus, Dolphin, Thunar, Nemo and PCManFM, while the la
 `bugfix/wheel-scroll.sh` applies [Omarchy PR #8959](https://github.com/omacom/omarchy/pull/8959): the menus and the emoji picker are Qt Flickables with a fixed wheel step, so a touchpad crawls through long lists such as the keybindings menu ([issue #7361](https://github.com/omacom/omarchy/issues/7361)); each list scrolls an eighth of its height per wheel notch instead.
 The PR's shared `WheelScrollArea` component would be a new file under `/usr` that the menus import from the package's own module, so the step patches the same `MouseArea` into `Menu.qml` and `Emojis.qml` inline. [PR #7451](https://github.com/omacom/omarchy/pull/7451) is the competing fix, a 3x `WheelHandler` on the menu only.
 
+`bugfix/bluetooth-alias.sh` applies [Omarchy PR #14657](https://github.com/omacom/omarchy/pull/14657): the Bluetooth panel labels a device by its BlueZ alias before its hardware name ([issue #9603](https://github.com/omacom/omarchy/issues/9603)).
+[#12114](https://github.com/omacom/omarchy/pull/12114), [#10191](https://github.com/omacom/omarchy/pull/10191) and [#7837](https://github.com/omacom/omarchy/pull/7837) are rival fixes, so drop the step when any of them ships.
+Of those, only #14657 and #7837 keep an alias such as "Speaker" from matching the built-in sink by label.
+
 ## No XCompose
 
 fcitx5 ran only to resolve `~/.XCompose`, and those sequences were unreachable anyway: Omarchy's `default/hypr/input.lua` sets `kb_options = compose:caps,...`, so Caps was Multi_key, while `keyd` shadows it with `overload(caps, esc)` before xkb sees it.
@@ -228,6 +232,15 @@ Remove the workaround when Chromium exposes popup identity before mapping, for e
 The backend supports no pins and no `state = "absent"`, and mise never removes an AUR package, so a removal is `pacman -R` by hand; `--noconfirm` means the PKGBUILD is never shown, so review a new or upgraded AUR package yourself.
 `yay` and `base-devel` are the operator's: mise installs neither, and `bootstrap.d/00_dependencies.sh` fails the run when a config declares `aur:` and one is missing.
 When a sync repo ships the same name, the `aur:` entry reports it missing and `apply` replaces the repo build with the AUR one.
+
+## Audio and Bluetooth device names
+
+Verified 2026-12-04 against `omarchy 4.5.0-3` (shell plugins `panels/audio`, `panels/bluetooth`).
+BlueZ keeps the alias in root-owned `/var/lib/bluetooth/<adapter>/<MAC>/info`; `busctl set-property ... org.bluez.Device1 Alias s <name>` sets it without root, and the PipeWire sink's `node.description` follows it.
+The audio panel labels a node by `node.nick`, then `node.description`, and picks its glyph by keyword over the node's name, description and `device.icon-name`: "headphone", "headset" or "earbud" gives headphones, "bluetooth" the Bluetooth glyph, "hdmi" or "display" a monitor, anything else a speaker.
+A Bluetooth sink carries no `device.icon-name` or nick, so every one shows the speaker glyph until a WirePlumber rule sets `node.nick`.
+`wireplumber/wireplumber.conf.d/audio-sink-names.conf` does that, one rule per MAC in `monitor.bluez.rules` plus one for the built-in speaker in `monitor.alsa.rules`; it is machine-local and untracked.
+A speaker that advertises "Audio Source" also gets a `bluez_input.<MAC>` source, a `bluez5.loopback` node PipeWire creates itself, so no WirePlumber rule renames it and the panel lists it under its alias.
 
 ## Automatic brightness (wluma)
 
