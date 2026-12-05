@@ -11,6 +11,7 @@
       "~/.config/google-chrome/*": "ask",
       "~/.config/chromium/*": "ask",
       "*.env": "deny",
+      "*.env.*": "deny",
       "*.pem": "deny",
       "*.key": "deny",
       "*.keyring": "deny",
@@ -59,6 +60,7 @@
       "~/.config/google-chrome/*Login Data*": "deny",
       "~/.config/google-chrome/*Web Data*": "deny",
       "*.env": "deny",
+      "*.env.*": "deny",
       "*.pem": "deny",
       "*.key": "deny",
       "*.keyring": "deny",
@@ -103,7 +105,22 @@
       "/tmp": "allow",
       "/tmp/*": "allow",
       "~/.github": "allow",
-      "~/.github/*": "allow"
+      "~/.github/*": "allow",
+      "/usr": "allow",
+      "/usr/*": "allow",
+      "/opt": "allow",
+      "/opt/*": "allow",
+      "/var/log": "allow",
+      "/var/log/*": "allow",
+      "/run": "allow",
+      "/run/*": "allow",
+      "/boot": "allow",
+      "/boot/*": "allow",
+      "/sys/*": "allow",
+      "~/src": "allow",
+      "~/src/*": "allow",
+      "~/.cua-driver": "allow",
+      "~/.cua-driver/*": "allow"
     },
     "external_directory_read": {
       "*": "ask",
@@ -139,12 +156,9 @@
       "rg *": "allow",
       "ls *": "allow",
       "which *": "allow",
-      "rm /tmp/*": "allow",
-      "rm -f /tmp/*": "allow",
       "herdr api*": "allow",
       "herdr --session* pane read*": "allow",
       "strings *": "allow",
-      "rm -rf /tmp/*": "allow",
       "set -e*": "allow",
       "cat *": "allow",
       "head *": "allow",
@@ -204,6 +218,11 @@
       "git --git-dir=$HOME/.local/share/yadm/repo.git show*": "allow",
       "git --git-dir=$HOME/.local/share/yadm/repo.git diff*": "allow",
       "git --git-dir=$HOME/.local/share/yadm/repo.git check-ignore*": "allow",
+      "yadm rev-parse*": "allow",
+      "D=$(yadm rev-parse --git-dir)": "allow",
+      "D=/home/susensio/.local/share/yadm/repo.git": "allow",
+      "pacman -Q*": "allow",
+      "TT=/home/susensio/.config/pi/agent/skills/tui-testing/scripts/tui-test": "allow",
       "git reset *": "ask",
       "yadm reset *": "ask",
       "git checkout *": "ask",
@@ -239,35 +258,35 @@
       },
       "* ~/.ssh*": {
         "action": "deny",
-        "reason": "Secrets are not for agents; path denies don't cover bash."
+        "reason": "Secrets are not for agents; backstop for bash the path projection misses."
       },
       "* ~/.gnupg*": {
         "action": "deny",
-        "reason": "Secrets are not for agents; path denies don't cover bash."
+        "reason": "Secrets are not for agents; backstop for bash the path projection misses."
       },
       "* ~/.config/age*": {
         "action": "deny",
-        "reason": "Secrets are not for agents; path denies don't cover bash."
+        "reason": "Secrets are not for agents; backstop for bash the path projection misses."
       },
       "* ~/.local/share/keyrings*": {
         "action": "deny",
-        "reason": "Secrets are not for agents; path denies don't cover bash."
+        "reason": "Secrets are not for agents; backstop for bash the path projection misses."
       },
       "* ~/.local/share/gnupg*": {
         "action": "deny",
-        "reason": "Secrets are not for agents; path denies don't cover bash."
+        "reason": "Secrets are not for agents; backstop for bash the path projection misses."
       },
       "* ~/.config/gh*": {
         "action": "deny",
-        "reason": "Secrets are not for agents; path denies don't cover bash."
+        "reason": "Secrets are not for agents; backstop for bash the path projection misses."
       },
       "* *auth.json*": {
         "action": "deny",
-        "reason": "Secrets are not for agents; path denies don't cover bash."
+        "reason": "Secrets are not for agents; backstop for bash the path projection misses."
       },
       "* *.env": {
         "action": "deny",
-        "reason": "Secrets are not for agents; path denies don't cover bash."
+        "reason": "Secrets are not for agents; backstop for bash the path projection misses."
       },
       "gpg *": {
         "action": "deny",
