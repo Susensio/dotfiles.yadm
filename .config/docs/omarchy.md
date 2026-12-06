@@ -157,6 +157,10 @@ The PR's shared `WheelScrollArea` component would be a new file under `/usr` tha
 [#12114](https://github.com/omacom/omarchy/pull/12114), [#10191](https://github.com/omacom/omarchy/pull/10191) and [#7837](https://github.com/omacom/omarchy/pull/7837) are rival fixes, so drop the step when any of them ships.
 Of those, only #14657 and #7837 keep an alias such as "Speaker" from matching the built-in sink by label.
 
+`bugfix/tray-drawer-close-delay.sh` applies [Omarchy PR #20441](https://github.com/omacom/omarchy/pull/20441): the tray drawer collapsed the instant the pointer left it, so a drift off the bar dropped the app icons and the widgets dragged into the `tray` section mid-reach.
+It now waits a second before collapsing, and a pointer back inside cancels the wait, as does a menu holding it open.
+The PR was still open and its CI red when the step was added, so check it before dropping the step.
+
 ## No XCompose
 
 fcitx5 ran only to resolve `~/.XCompose`, and those sequences were unreachable anyway: Omarchy's `default/hypr/input.lua` sets `kb_options = compose:caps,...`, so Caps was Multi_key, while `keyd` shadows it with `overload(caps, esc)` before xkb sees it.
