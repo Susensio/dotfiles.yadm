@@ -1,5 +1,5 @@
 {
-  "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one Go rung per tier (ADR-0125). No prices, caps or scores here — `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-11-28: Artificial Analysis Intelligence Index v5.0.2. Quota 402/429 is not unavailability (ADR-0131); unscored free-pool trials are benched with evidence (ADR-0132). Rejected candidates live in `$bench`: why each is out and what would promote it.",
+  "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one paid Go rung per tier (ADR-0125). No prices, caps or scores here — `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-12-06: Artificial Analysis Intelligence Index v5.0.2. Quota 402/429 is not unavailability (ADR-0131); an unscored free model may hold a tier's last rung and nothing else, for pool independence with no capability claim (ADR-0144). Rejected candidates live in `$bench`: why each is out and what would promote it.",
   "$bench": {
     "opencode-go/muse-spark-1.3-contributor": {
       "out": "stalls mid-turn here (output stops, user says continue), so turn completion fails",
@@ -8,6 +8,22 @@
     "opencode-go/hy4": {
       "out": "scores above glm-5.3 but burns several times as fast and carries a smaller cap, so it can neither lead nor sit behind it",
       "promote": "top needs another rung from the same pool and that burn is accepted"
+    },
+    "opencode-go/hy4-flash": {
+      "out": "the cheapest paid model in the pool and the best intelligence-per-drain on the board, but that ratio ranks endurance per dollar and no tier here is endurance-limited: it trails every placed leader on the terminal benchmarks, and a second Go rung never fires because the leaders' own caps do not exhaust before the shared pool drains",
+      "promote": "a tier's leader starts locking out on its own cap while the pool still answers, or a tier's turns drop to what this model can carry"
+    },
+    "opencode-go/hy4-flash-free": {
+      "out": "dropped from the plan: a one-token probe returns 400 that the model is not included in OpenCode Go, while the paid hy4 line still answers",
+      "promote": "the free pool includes a hy4 model again and the free google rung is not the last pool standing"
+    },
+    "opencode-go/step-5": {
+      "out": "a strong composite on a drain that makes it single-prompt-only, and it is what the deprecated hungerg-free points at",
+      "promote": "its drain falls below the single-prompt threshold and it beats the placed Go rung"
+    },
+    "opencode-go/longcat-2.5": {
+      "out": "the catalog's successor to the deprecated longcat-2.5-free, with no comparable composite and no terminal-evaluation components, so nothing ranks it against a scored rung",
+      "promote": "a comparable score or measured agentic evidence beats the current paid or free rung"
     },
     "opencode-go/gemini-4-argon": {
       "out": "the cheapest route to top-class capability, blocked by a cap that a handful of hard turns spends",
@@ -34,12 +50,8 @@
       "promote": "the pool's leaders cap out and this one's cap rises"
     },
     "claude-bridge/claude-fable-5-2": {
-      "out": "the highest score the harness can reach, blocked by sharing one five-hour window with every tier, which mid needs first",
-      "promote": "a window of its own appears, or mid stops leading with sonnet-5-5"
-    },
-    "opencode-go/iceman-contributor-free": {
-      "out": "free and answering here, including a bounded tool loop, but unscored and without comparative evidence over hy4-flash-free; text-only, training-eligible and not zero-retention",
-      "promote": "a comparable score or repeated harness evidence beats the current free tail and the training tradeoff is accepted"
+      "out": "requires usage credits on this account — a one-token probe is refused with that message — so it is unreachable however much of the shared five-hour window is free",
+      "promote": "credits are on the account and the fable line stops sharing mid's window"
     },
     "opencode-go/muse-spark-1.2-contributor": {
       "out": "training-class contributor without a comparable composite; its coding component is far below the placed rungs",
@@ -113,13 +125,29 @@
       "out": "requires usage credits, and it shares the five-hour window that mid's bridge rungs need first",
       "promote": "it is on the subscription and the fable line stops sharing mid's window"
     },
-    "opencode-go/hungerg-free": {
-      "out": "free, zero-retention and answering here, but unscored and without comparative evidence over the placed free tails",
-      "promote": "a comparable score or repeated harness evidence beats the free rungs above it"
-    },
     "opencode-go/claude-haiku-5-5": {
       "out": "the placed bridge haiku's own model on the Go pool, but a small cap and no zero-retention keep it from outliving the bridge rung",
       "promote": "the bridge window becomes the binding constraint and this model's Go cap stops binding"
+    },
+    "google/gemini-4-neon": {
+      "out": "the strongest model any reachable pool sells, but the free tier gives the gemini-4 head no allowance: it answers 429 quota exceeded while gemini-4-hydrogen answers on the same key",
+      "promote": "the free-tier allowance opens for that head and it displaces hydrogen in top"
+    },
+    "google/gemini-4-carbon": {
+      "out": "stronger than the placed hydrogen on every column, refused by the same zero free-tier allowance that 429s the rest of the gemini-4 head",
+      "promote": "the free-tier allowance opens for that head and it displaces hydrogen in top"
+    },
+    "openai-codex/gpt-6.1-terra": {
+      "out": "refused by the account gate: Codex on a ChatGPT account does not serve it, while the placed terra rung answers",
+      "promote": "the account gate opens and it beats the placed codex rung"
+    },
+    "openai-codex/gpt-6-sol": {
+      "out": "refused by the same ChatGPT-account gate, and behind the placed codex rung on the terminal columns even if it opened",
+      "promote": "the account gate opens and it beats the placed codex rung"
+    },
+    "openai-codex/gpt-5.6-sol": {
+      "out": "no comparable composite, behind the placed codex rung on the terminal columns, and refused by the same ChatGPT-account gate",
+      "promote": "the account gate opens and a score or harness evidence makes it beat the placed codex rung"
     }
   },
   "top": [
@@ -132,19 +160,18 @@
     "claude-bridge/claude-sonnet-5-5",
     "opencode-go/glm-5.3",
     "google/gemini-3.8-flash",
-    "opencode-go/hy4-flash-free"
+    "opencode-go/iceman-contributor-free"
   ],
   "cheap": [
     "opencode-go/deepseek-v4.1-flash",
     "claude-bridge/claude-haiku-5-5",
     "google/gemini-3.8-flash",
-    "opencode-go/hy4-flash-free"
+    "opencode-go/iceman-contributor-free"
   ],
   "reviewer": {
     "targets": [
       "google/gemini-3.5-flash-lite",
-      "opencode-go/beam-free",
-      "opencode-go/hy4-flash-free",
+      "opencode-go/iceman-contributor-free",
       "opencode-go/deepseek-v4.1-flash",
       "claude-bridge/claude-haiku-5-5",
       "opencode-go/mimo-v2.6-flash",

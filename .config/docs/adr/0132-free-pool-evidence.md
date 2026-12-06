@@ -1,6 +1,6 @@
 # ADR-0132: Record free-pool trials with evidence rather than scores
 
-Status: Accepted
+Status: Superseded by [ADR-0144](0144-pi-free-tail-after-hy4.md)
 Date: 2026-11-23
 
 ## Context
