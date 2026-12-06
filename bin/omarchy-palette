@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# The Omarchy palette for terminals that do not inherit it: Hermes Desktop paints
+# its xterm.js panes with VS Code's own palette and takes colors only over OSC 4.
+# `adopt` runs in a pane's shell, `push` reaches the panes already open.
+set -euo pipefail
+
+# OSC 11 is dropped: the pane owns its surface and only wants the ANSI slots.
+palette() { omarchy-theme-osc | sed 's/\x1b\]11;[^\x07]*\x07//g'; }
+
+adopts() { [[ ${TERM_PROGRAM:-} == Hermes ]]; }
+
+case ${1:-adopt} in
+  adopt)
+    if adopts && [[ -w /dev/tty ]]; then
+      palette > /dev/tty
+    fi
+    ;;
+  push)
+    declare -A seen
+    for environ in /proc/[0-9]*/environ; do
+      grep -qaxz 'TERM_PROGRAM=Hermes' "$environ" 2>/dev/null || continue
+      tty=$(readlink "${environ%environ}fd/0" 2>/dev/null) || continue
+      if [[ $tty == /dev/pts/* && -w $tty && -z ${seen[$tty]:-} ]]; then
+        seen[$tty]=1
+        palette > "$tty"
+      fi
+    done
+    ;;
+  *)
+    printf 'usage: %s [adopt|push]\n' "${0##*/}" >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# $1 holds the theme slug. Recolour the Hermes Desktop panes already open, since a
+# terminal that inherited the palette by config only picks the next theme up on start.
+omarchy-palette push
