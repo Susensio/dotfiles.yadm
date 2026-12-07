@@ -46,6 +46,8 @@ main() {
   local cmd="${1:-}"
   local raw_title="${2:-}"
   local sep="${3:- }"
+  # Arch installs helix as `helix`; other machines have `hx`.
+  [[ "$cmd" == helix ]] && cmd=hx
   local icon_cmd="$cmd"
 
   # Remote pane: the local command is just ssh. The remote fish_title sends
