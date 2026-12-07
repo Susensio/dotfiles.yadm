@@ -49,6 +49,7 @@
 /.config/hypr/hyprmoncfg-monitors.lua
 !/.config/hyprmoncfg/
 !/.config/foot/
+!/.config/gtk-4.0/
 !/.config/uwsm/
 !/.config/wget/
 !/.config/wluma/
