@@ -45,10 +45,17 @@ o.bind("SUPER + CTRL + H", "Shrink width", hl.dsp.window.resize({ x = -40, y = 0
 o.bind("SUPER + CTRL + J", "Grow height", hl.dsp.window.resize({ x = 0, y = 40, relative = true }), { repeating = true })
 o.bind("SUPER + CTRL + K", "Shrink height", hl.dsp.window.resize({ x = 0, y = -40, relative = true }), { repeating = true })
 o.bind("SUPER + CTRL + L", "Grow width", hl.dsp.window.resize({ x = 40, y = 0, relative = true }), { repeating = true })
-o.bind("SUPER + SHIFT + H", "Swap left", hl.dsp.window.swap({ direction = "l" }))
-o.bind("SUPER + SHIFT + J", "Swap down", hl.dsp.window.swap({ direction = "d" }))
-o.bind("SUPER + SHIFT + K", "Swap up", hl.dsp.window.swap({ direction = "u" }))
-o.bind("SUPER + SHIFT + L", "Swap right", hl.dsp.window.swap({ direction = "r" }))
+-- Dwindle only swaps. With nothing that way, togglesplit turns the pair and the
+-- swap then lands this window on the pressed side.
+local function move_window(direction)
+  if hl.dispatch(hl.dsp.window.swap({ direction = direction })).ok then return end
+  if not hl.dispatch(hl.dsp.layout("togglesplit")).ok then return end
+  hl.dispatch(hl.dsp.window.swap({ direction = direction }))
+end
+o.bind("SUPER + SHIFT + H", "Move window left", function() move_window("l") end)
+o.bind("SUPER + SHIFT + J", "Move window down", function() move_window("d") end)
+o.bind("SUPER + SHIFT + K", "Move window up", function() move_window("u") end)
+o.bind("SUPER + SHIFT + L", "Move window right", function() move_window("r") end)
 o.bind("SUPER + ALT + H", "Window to left monitor", hl.dsp.window.move({ monitor = "l" }))
 o.bind("SUPER + ALT + J", "Window to lower monitor", hl.dsp.window.move({ monitor = "d" }))
 o.bind("SUPER + ALT + K", "Window to upper monitor", hl.dsp.window.move({ monitor = "u" }))
