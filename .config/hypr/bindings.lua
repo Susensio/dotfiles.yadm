@@ -41,10 +41,12 @@ o.bind("SUPER + mouse_down", "Next workspace", hl.dsp.focus({ workspace = "e+1" 
 o.bind("SUPER + mouse_up", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
 
 -- Window actions
-o.bind("SUPER + CTRL + H", "Shrink width", hl.dsp.window.resize({ x = -40, y = 0, relative = true }), { repeating = true })
-o.bind("SUPER + CTRL + J", "Grow height", hl.dsp.window.resize({ x = 0, y = 40, relative = true }), { repeating = true })
-o.bind("SUPER + CTRL + K", "Shrink height", hl.dsp.window.resize({ x = 0, y = -40, relative = true }), { repeating = true })
-o.bind("SUPER + CTRL + L", "Grow width", hl.dsp.window.resize({ x = 40, y = 0, relative = true }), { repeating = true })
+-- The letter names where the border goes, as in tmux's resize-pane: Resize right
+-- on a right-hand window narrows it.
+o.bind("SUPER + CTRL + H", "Resize left", hl.dsp.window.resize({ x = -40, y = 0, relative = true }), { repeating = true })
+o.bind("SUPER + CTRL + J", "Resize down", hl.dsp.window.resize({ x = 0, y = 40, relative = true }), { repeating = true })
+o.bind("SUPER + CTRL + K", "Resize up", hl.dsp.window.resize({ x = 0, y = -40, relative = true }), { repeating = true })
+o.bind("SUPER + CTRL + L", "Resize right", hl.dsp.window.resize({ x = 40, y = 0, relative = true }), { repeating = true })
 -- Dwindle only swaps. With nothing that way, togglesplit turns the pair and the
 -- swap then lands this window on the pressed side.
 local function move_window(direction)
