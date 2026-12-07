@@ -91,8 +91,17 @@ o.bind("XF86PowerOff", "Suspend", "systemctl suspend-then-hibernate", { locked =
 o.bind("CTRL + XF86PowerOff", "Lock system", "omarchy-system-lock", { locked = true })
 o.bind("SUPER + XF86PowerOff", "System menu", "omarchy-menu toggle system", { locked = true })
 o.bind("ALT + XF86PowerOff", "Screensaver", "omarchy-launch-screensaver force", { locked = true })
--- btop hardcodes Esc to its menu, so the launcher closes it again.
+-- The same chord closes Resources again.
 o.bind("SUPER + ESCAPE", "Activity", function()
+  local window = hl.get_active_window()
+  if window and window.class == "org.gnome.Resources" then
+    hl.dispatch(hl.dsp.window.close())
+  else
+    hl.exec_cmd("omarchy-launch-or-focus org.gnome.Resources 'uwsm-app -- resources'")
+  end
+end)
+-- btop hardcodes Esc to its menu, so the launcher closes it again.
+o.bind("SUPER + ALT + ESCAPE", "Activity (btop)", function()
   local window = hl.get_active_window()
   if window and window.class == "org.omarchy.btop" then
     hl.dispatch(hl.dsp.window.close())

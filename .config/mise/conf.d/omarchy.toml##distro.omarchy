@@ -13,6 +13,7 @@
 "pacman:libreoffice-fresh" = "latest"
 "pacman:omacalc" = "latest"
 "pacman:pinta" = "latest"
+"pacman:resources" = "latest"
 "pacman:superwhisper-bin" = "latest"
 "pacman:cliamp" = { state = "absent" }
 "pacman:kdenlive" = { state = "absent" }
