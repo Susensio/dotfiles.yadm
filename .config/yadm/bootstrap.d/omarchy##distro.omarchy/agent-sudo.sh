@@ -10,11 +10,16 @@ cmp -s "$ASSETS_DIR/pam-sudo-askpass" "$PAM" ||
   sudo install -Dv --mode=644 "$ASSETS_DIR/pam-sudo-askpass" "$PAM"
 
 # The PAM service must exist before sudoers names it, or `sudo -A` has no stack to run.
-# sudoers.d is root-only, so only existence can be checked without sudo.
+# sudoers.d is root-only, so the drop-in cannot be compared without sudo; a stamp of the
+# installed asset stands in.
 SUDOERS=/etc/sudoers.d/50-agent-sudo
-if [[ ! -e $SUDOERS ]]; then
+STAMP=${XDG_STATE_HOME:-$HOME/.local/state}/yadm/agent-sudo-sudoers.sha256
+want=$(sha256sum <"$ASSETS_DIR/sudoers-agent-sudo")
+if [[ $(cat "$STAMP" 2>/dev/null) != "$want" ]]; then
   visudo -cqf "$ASSETS_DIR/sudoers-agent-sudo"
   sudo install -Dv --mode=440 "$ASSETS_DIR/sudoers-agent-sudo" "$SUDOERS"
+  mkdir -p "$(dirname "$STAMP")"
+  echo "$want" >"$STAMP"
 fi
 
 # The `asroot --yolo` window's timer is transient; clear a leftover grant at boot.
