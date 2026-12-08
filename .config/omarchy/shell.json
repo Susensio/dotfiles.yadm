@@ -21,9 +21,6 @@
       "centerEnd": [
         {
           "id": "omarchy.weather"
-        },
-        {
-          "id": "omarchy.system-update"
         }
       ],
       "left": [
@@ -45,6 +42,9 @@
           ],
           "id": "omarchy.tray",
           "pinned": []
+        },
+        {
+          "id": "omarchy.system-update"
         },
         {
           "id": "omarchy.keyboard-layout"
