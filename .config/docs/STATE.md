@@ -1,5 +1,15 @@
 # State
 
+## Superwhisper's native dictation shortcut (2026-12-05, awaiting support)
+
+`Ctrl + Alt + Space` stays bound because Superwhisper refuses to save without a recording shortcut of its own (`Keep at least one recording shortcut`, unchanged in 1.4.1), and Omarchy's installer and migration `1793477875` set that chord for it.
+The invariant, the inert `shortcuts pause on` and the bind description the settings window matches are in [`docs/omarchy.md`](omarchy.md) (Dictation).
+
+Still open:
+- Send the draft in `.scratch/superwhisper-report-short.md` (long form beside it) to support@superwhisper.com; email is the only tracker, since `superultrainc/superwhisper-linux-releases` disables issues. Ask the zero-shortcut half on [superwhisper.userjot.com](https://superwhisper.userjot.com), which answers scripted requests with 500, so its duplicates are unchecked.
+- If support declines, choose between an unused chord (`Ctrl+Alt+F24`, reset by the next Omarchy install or migration) and keeping `Ctrl + Alt + Space`; a watcher unbinding after each reload races the reapply, which lands within 100 ms.
+- Drop this section and the drafts once the chord is gone or accepted.
+
 ## remote-pi paused (2026-12-02)
 
 Disabled in `pi/agent/settings.json` (`extensions: []`, `skills: []`) because it prompts on every new session; no phone was ever paired.

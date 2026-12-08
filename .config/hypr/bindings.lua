@@ -126,13 +126,14 @@ o.bind("SUPER + CTRL + P", "Power panel", "omarchy-shell shell toggle omarchy.po
 
 -- Dictation: Insert holds to record, Shift + Insert toggles a latched session;
 -- Alt adds the same keys in Spanish. Each start sets the language first, so it
--- stays on the last one used until the next start.
+-- stays on the last one used until the next start. The hold labels are
+-- Omarchy's stock strings; Superwhisper matches them to report the hold.
 local function dictate(lang, action)
   return "bash -c 'superwhisper general set language \"\\\"" .. lang .. "\\\"\" >/dev/null; omarchy-dictation " .. action .. "'"
 end
-o.bind_hold("Insert", "Start dictation (hold)", dictate("en", "start"), "Stop dictation (hold)", "omarchy-dictation stop")
+o.bind_hold("Insert", "Start dictation (push-to-talk)", dictate("en", "start"), "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 o.bind("SHIFT + Insert", "Toggle dictation", dictate("en", "toggle"))
-o.bind_hold("ALT + Insert", "Start Spanish dictation (hold)", dictate("es", "start"), "Stop Spanish dictation (hold)", "omarchy-dictation stop")
+o.bind_hold("ALT + Insert", "Start Spanish dictation (push-to-talk)", dictate("es", "start"), "Stop Spanish dictation (push-to-talk)", "omarchy-dictation stop")
 o.bind("ALT + SHIFT + Insert", "Toggle Spanish dictation", dictate("es", "toggle"))
 
 -- Laptop display; code:235 is xkb for KEY_SWITCHVIDEOMODE (evdev 227), sent by keyd for the F8 key (Super+P).
