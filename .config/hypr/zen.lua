@@ -17,11 +17,27 @@ o.window(
 
 -- f[1] matches a workspace with a maximized window: wider side gaps give it the zen ratio.
 local zen_ratio = 4 / 3
-local gap = hl.get_config("general.gaps_out")
-local monitor = hl.get_active_monitor()
-local side = gap.left
-if monitor then
-  local height = monitor.height / monitor.scale - monitor.reserved.top - monitor.reserved.bottom - gap.top - gap.bottom
-  side = math.max(gap.left, math.floor((monitor.width / monitor.scale - height * zen_ratio) / 2))
+
+local function fit_zen()
+  local gap = hl.get_config("general.gaps_out")
+  for _, monitor in ipairs(hl.get_monitors()) do
+    local width, height = monitor.width, monitor.height
+    -- The mode is reported unrotated; odd transforms are quarter turns.
+    if monitor.transform % 2 == 1 then width, height = height, width end
+    height = height / monitor.scale - monitor.reserved.top - monitor.reserved.bottom - gap.top - gap.bottom
+    local side = math.max(gap.left, math.floor((width / monitor.scale - height * zen_ratio) / 2))
+    hl.workspace_rule({
+      workspace = "f[1]m[" .. monitor.name .. "]",
+      gaps_out = { top = gap.top, right = side, bottom = gap.bottom, left = side },
+    })
+  end
 end
-hl.workspace_rule({ workspace = "f[1]", gaps_out = { top = gap.top, right = side, bottom = gap.bottom, left = side } })
+
+fit_zen()
+hl.on("monitor.added", fit_zen)
+-- The bar reserves its height only once its layer is up.
+hl.on("layer.opened", function(layer)
+  if layer.namespace == "omarchy-bar" then
+    hl.timer(fit_zen, { timeout = 500, type = "oneshot" })
+  end
+end)
