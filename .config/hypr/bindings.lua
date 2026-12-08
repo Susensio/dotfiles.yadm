@@ -1,6 +1,8 @@
 -- Cross-layer scheme: docs/keybinds.md; Omarchy defaults off in hypr/hyprland.lua.
 require("default.hypr.bindings.media")
 require("default.hypr.bindings.clipboard")
+-- Binds stack: drop clipboard's Select all so Super + A is only the agent pad.
+hl.unbind("SUPER + A")
 
 -- Focus (crosses monitors)
 o.bind("SUPER + H", "Focus left", hl.dsp.focus({ direction = "l" }))
@@ -11,6 +13,9 @@ o.bind("SUPER + L", "Focus right", hl.dsp.focus({ direction = "r" }))
 -- Workspaces; keycodes survive keyboard-layout changes.
 o.bind("SUPER + I", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
 o.bind("SUPER + O", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
+-- hyprmoncfg's generated file rebinds Tab, digits and wheel to the same actions.
+o.bind("SUPER + TAB", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
+o.bind("SUPER + SHIFT + TAB", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
 o.bind("SUPER + CTRL + TAB", "Former workspace", hl.dsp.focus({ workspace = "previous" }))
 -- Digit 0 (code:19) is workspace 10, pinned to the side monitor by the hyprmoncfg profile.
 for workspace = 1, 10 do
@@ -22,15 +27,6 @@ end
 
 -- Window
 o.bind("SUPER + Q", "Close window", hl.dsp.window.close())
--- Cycling reaches floating windows that directional focus skips.
-o.bind("SUPER + TAB", "Next window", function()
-  hl.dispatch(hl.dsp.window.cycle_next())
-  hl.dispatch(hl.dsp.window.bring_to_top())
-end)
-o.bind("SUPER + SHIFT + TAB", "Previous window", function()
-  hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
-  hl.dispatch(hl.dsp.window.bring_to_top())
-end)
 o.bind("SUPER + Z", "Maximize", hl.dsp.window.fullscreen({ mode = "maximized" }))
 o.bind("SUPER + SHIFT + Z", "Full screen", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 o.bind("SUPER + T", "Float or tile", hl.dsp.window.float({ action = "toggle" }))

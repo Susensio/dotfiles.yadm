@@ -45,7 +45,7 @@ Several Omarchy commands edit files yadm tracks, so a `yadm diff` after them is 
   Omarchy has a `post-update` hook but no pre-update one; review the diff by hand.
   The post-update hook reruns `yadm bootstrap`, which reapplies what the update undid.
   A second post-update hook runs `maintenance --new` and, when it finds something it has not reported before, sends a notification that opens `pi /maintenance` ([ADR-0096](adr/0096-maintenance-report-from-tracked-links.md)); `maintenance` alone prints the full report.
-  An update can also re-ship Omarchy's stock `hypr/looknfeel.lua` template over the user override (the 2026-11-05 update did): restore it from git if the `dim_special = 0.5` comment or the `special:scratchpad` `border_size = 4` rule vanish ([ADR-0065](adr/0065-scratchpad-bar-chip-and-cues.md)).
+  An update can also re-ship Omarchy's stock `hypr/looknfeel.lua` template over the user override (the 2026-11-05 update did): restore it from git if the `dim_special = 0.5` comment vanishes ([ADR-0065](adr/0065-scratchpad-bar-chip-and-cues.md)).
 - A theme switch writes `omarchy/theme.name` and the Herdr theme name in `herdr/config.toml` and `herdr/scratchpad.toml` (§Theme templates).
 - The editor menu writes `EDITOR` into `environment.d/tools.conf` ([ADR-0047](adr/0047-helix-canonical-editor-name.md)).
 - The text-size slider (`omarchy display text size`) sets three things at once: `[font] base-size` in `omarchy/shell.toml`, the font size in `foot/foot.ini`, and GTK's `text-scaling-factor` in dconf, which is not tracked.
@@ -165,9 +165,8 @@ The PR was still open and its CI red when the step was added, so check it before
 
 ## No XCompose
 
-fcitx5 ran only to resolve `~/.XCompose`, and those sequences were unreachable anyway: Omarchy's `default/hypr/input.lua` sets `kb_options = compose:caps,...`, so Caps was Multi_key, while `keyd` shadows it with `overload(caps, esc)` before xkb sees it.
+fcitx5 ran only to resolve `~/.XCompose`, and those sequences were unreachable anyway: Omarchy's `default/hypr/input.lua` sets `kb_options = compose:caps,...` (`omarchy:shift_caps_compose` by 4.5), so Caps was Multi_key, while `keyd` shadows it with `overload(caps, esc)` before xkb sees it.
 `hypr/input.lua` clears `kb_options`, so Caps is Caps and keyd's both-Shifts toggle is the only Caps Lock; both xkb's `shift:both_capslock_cancel` and the compose sequences are gone.
-The emoji panel at `SUPER + CTRL + E` is a `hypr/bindings.lua` bind and unaffected.
 
 Two halves, kept together: `environment.d/10-omarchy-fcitx.conf##distro.omarchy` is a symlink to `/dev/null`, which `environment.d(5)` gives complete precedence by filename over `/usr/lib/environment.d/10-omarchy-fcitx.conf`, and `bootstrap.d/omarchy##distro.omarchy/fcitx5.sh` disables the unit.
 Neither file is Omarchy-specific on its own, so the alternate scopes both to Omarchy per [ADR-0080](adr/0080-distro-alternate-scope.md).

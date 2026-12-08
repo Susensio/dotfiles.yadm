@@ -11,8 +11,7 @@ import qs.Ui
 // The accent rather than the workspaces widget's focus glyph: Hyprland keeps
 // reporting the covered workspace as the active one while a special workspace
 // is shown, so the bar already paints that glyph on the workspace underneath,
-// and a second one only reads as a second focused workspace. The accent is also
-// what the scratchpad window's own border wears.
+// and a second one only reads as a second focused workspace.
 BarWidget {
   id: root
   moduleName: "susensio.scratchpad"

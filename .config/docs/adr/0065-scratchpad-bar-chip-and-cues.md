@@ -40,3 +40,8 @@ The chip is ours to keep working. An edited plugin QML did not take effect on th
 A shell restart is also how a chip edit is seen at all, which is the reason the plugin stays small: one workspace out of `Hyprland.workspaces`, one event, one `hyprctl` seed.
 
 Marketplace plugins are git clones under `~/.config/omarchy/plugins/` and stay untracked in yadm, so a fresh machine has to reinstall them; this chip is plain files rather than a clone, so the config carries it. Its `shell.json` entry and the files have to move together.
+
+## Corrections
+
+2026-12-08: the thick border was dropped as no longer wanted; its rule still matched `special:scratchpad` after the pad became `special:term`.
+`dim_special` and the chip remain.

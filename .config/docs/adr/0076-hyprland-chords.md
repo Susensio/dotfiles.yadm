@@ -53,3 +53,4 @@ The Decision's square-aspect toggle was replaced by zen mode, which first landed
 An earlier sentence claiming a `o.bind_toggle` defect upstream was wrong — Omarchy calls the standalone command with `o.bind` — and was removed along with the backlog entry it produced.
 2026-11-05: the `keybindings-menu-submaps` step was dropped after the 4.5 update — the patch no longer applies and, with no submap bindings left, it patched a menu that had nothing to group — without waiting for #13461, which remains open.
 2026-11-05: the voxtype keys in the Decision were replaced when Superwhisper became the dictation backend: Insert still holds to record and Shift + Insert latches, both through `omarchy-dictation`, and Alt + Insert is gone because Superwhisper detects the language itself (docs/omarchy.md, Dictation).
+2026-12-08: bare Super + A also carried the clipboard file's Select all, which is now unbound.

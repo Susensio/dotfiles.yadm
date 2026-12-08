@@ -50,12 +50,3 @@ if monitor then
   side = math.max(gap.left, math.floor((monitor.width / monitor.scale - height * zen_ratio) / 2))
 end
 hl.workspace_rule({ workspace = "f[1]", gaps_out = { top = gap.top, right = side, bottom = gap.bottom, left = side } })
-
--- The bar's workspace strip keeps showing the workspace under a special as
--- focused, and Hyprland reports it as active too, so the overlay has to say so
--- itself: a border twice the weight of a tiled window's, in the active colour
--- the scratchpad chip in the bar also uses.
-o.window(
-  { workspace = "special:scratchpad" },
-  { border_size = 4 }
-)
