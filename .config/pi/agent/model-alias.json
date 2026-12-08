@@ -33,10 +33,6 @@
       "out": "below glm-5.3 on both the agentic evaluations and the composite, on a smaller cap",
       "promote": "its terms improve or the tier it would serve drops below it"
     },
-    "opencode-go/kimi-k2.7-code": {
-      "out": "no composite, and it fails Terminal-Bench 4.0 outright while promising on other evals",
-      "promote": "AA scores it, and its Terminal-Bench 4.0 result proves to be a harness artefact rather than a capability signal"
-    },
     "opencode-go/mimo-v2.6-pro": {
       "out": "a documented tool-call repetition failure mode keeps it below every rung with a clean record",
       "promote": "the failure mode is fixed in a later revision"

@@ -46,10 +46,6 @@
 - claude | `audit-harness` could mechanize ADR-0041's identity-only rule for a project's `CLAUDE.md` record-file lines — flag one that restates a boundary or edit/append rule instead of naming location/kind/writer only, rather than leaving the check to whoever next reads that `CLAUDE.md` under `project-docs` step 1.
   One incident (`maniac`'s 186-line `docs/STATE.md`) is not yet enough to justify building this; revisit if it recurs.
 
-- pi | Remove the `opencode-go/kimi-k2.7-code` override in `pi/agent/models.json` once [earendil-works/pi#10237](https://github.com/earendil-works/pi/issues/10237) lands.
-  The OpenCode Go/Zen catalog entry is missing the thinking compat `moonshotai` has (`thinkingFormat: "deepseek"`, `supportsReasoningEffort: false`, `thinkingLevelMap: { off: null }`), so pi sent `reasoning_effort` — unsupported by K2.7 Code (only K3 takes it) — and its chain-of-thought could arrive in `content` as normal text.
-  The issue was auto-closed on 2026-09-30 under the new-contributor policy, and a maintainer asked on it whether the workaround fixed the problem; the answer is yes locally, but pi 1.5.0's catalog entry still has no `thinkingFormat` and no `thinkingLevelMap` (`models-store.json`, refreshed 2026-11-06), so the override stays until a release ships those fields.
-  A maintainer reopened the issue on 2026-11-10 with no comment; the answer to their question was posted 2026-11-06 and nothing further is owed.
 - upstream | herdr: consume `@eko24ive/pi-ask:started` / `:completed` — the stable lifecycle channels pi-ask emits around each ask flow — in herdr's pi integration for the pane's blocked state (today it listens for a `herdr:blocked` event nothing emits), and consider a `herdr integration sync` that installs outdated integrations for present harnesses natively.
   Either would retire our bridge extension (`.config/pi/agent/extensions/herdr-ask-user-bridge.ts`) and shrink `mise/tasks/herdr-integrations` to one line.
   See ADR-0060.
