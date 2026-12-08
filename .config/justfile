@@ -52,3 +52,7 @@ toml-syntax:
 # Smoke-test a bootstrapped machine
 bootstrap-test:
     .config/yadm/bootstrap-test
+
+# Replay CI's omarchy bootstrap job in rootless podman, against the committed repo; --fresh reinstalls Omarchy
+bootstrap-ci *args:
+    .config/yadm/bootstrap-ci-local {{args}}
