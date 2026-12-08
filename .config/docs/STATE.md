@@ -79,7 +79,7 @@ The flow and its decisions are in [`docs/secrets.md`](secrets.md) and ADR-0115; 
 
 The patch library carries `pi-permission-cd-home-prefix`, the `~` / `~/…` cd-target fold, because 41.0.0 resolves a relative token after such a `cd` against the session cwd and asks about a path that does not exist.
 [ADR-0101](adr/0101-cd-home-prefix-patch.md) holds the reasoning and the drop condition; [gotgenes/pi-packages#1083](https://github.com/gotgenes/pi-packages/issues/1083) and [PR #1084](https://github.com/gotgenes/pi-packages/pull/1084) carry the upstream change.
-Finish it by deleting `pi/agent/patches/pi-permission-cd-home-prefix/` once a release contains the fix, then `pi update --extensions`; do not adapt the patch if the upstream shape differs.
+PR #1084 was still open on 2026-12-08 and 46.1.1 is installed with the patch applied; finish it by deleting `pi/agent/patches/pi-permission-cd-home-prefix/` once a release contains the fix, then `pi update --extensions`; do not adapt the patch if the upstream shape differs.
 The patch only takes effect after a `/reload` or restart, since the bundle is built from it.
 
 ## Omarchy gruvbox and Helix upstream handoff (2026-09-30)
@@ -94,6 +94,8 @@ The roadmap, completed upstream work and local-experiment constraints are in [`d
 ## Omarchy migration
 
 Setup and the standing oddities are in `docs/omarchy.md`; `~/Projects/omarchy` is the upstream checkout.
+
+### Observe live (open since 2026-09-29 to 10-05)
 
 - Observe the next live theme switch in Foot inside tmux (ADR-0075): pane and status colours, no intermediate flash on inactive panes, the cursor colour after an app sends OSC 112, and `tmux show-environment -g COLORFGBG` plus a new pane's environment.
   If a pane's ANSI palette or a redraw turns out to matter, the dropped pane-TTY OSC writes and `SIGWINCH`/`refresh-client` are the first candidates to restore into the hook.
