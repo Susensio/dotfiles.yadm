@@ -4,7 +4,6 @@
   "model": "reviewer",
   "reasoning": "low",
   "timeoutMs": 45000,
-  "followUpReviews": "off",
   "autoMode": {
     "environment": [
       "$defaults",
