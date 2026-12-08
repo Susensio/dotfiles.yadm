@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.8.0",
   "theme": "follow",
   "defaultProvider": "alias",
   "defaultModel": "mid",
@@ -13,7 +13,11 @@
     "npm:@mzwing/pi-permission-auto-review",
     "npm:pi-claude-bridge",
     "npm:pi-model-fallback-alias",
-    { "source": "npm:remote-pi", "extensions": [], "skills": [] },
+    {
+      "source": "npm:remote-pi",
+      "extensions": [],
+      "skills": []
+    },
     "git:github.com/Susensio/pi-ask@feat/expand-answered-questions"
   ],
   "hideThinkingBlock": true,
@@ -44,9 +48,9 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
     "{\"source\":\"npm:pi-footer\",\"scope\":\"user\"}": "0.5.1",
-    "{\"source\":\"npm:@gotgenes/pi-permission-system\",\"scope\":\"user\"}": "46.1.0",
+    "{\"source\":\"npm:@gotgenes/pi-permission-system\",\"scope\":\"user\"}": "46.1.1",
     "{\"source\":\"npm:pi-model-fallback-alias\",\"scope\":\"user\"}": "0.2.1",
-    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.70.4",
+    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.71.0",
     "{\"source\":\"npm:@mzwing/pi-permission-auto-review\",\"scope\":\"user\"}": "1.0.2",
     "{\"source\":\"git:github.com/Susensio/pi-ask@feat/expand-answered-questions\",\"scope\":\"user\"}": "1.2.0"
   },
