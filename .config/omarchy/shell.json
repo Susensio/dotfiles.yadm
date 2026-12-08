@@ -15,7 +15,17 @@
       ],
       "centerBegin": [
         {
-          "id": "omarchy.indicators"
+          "id": "omarchy.indicators",
+          "items": [
+            "PasswordlessSudo",
+            "ScreenRecording",
+            "RemoteSession",
+            "Reminder",
+            "NightLight",
+            "Dnd",
+            "StayAwake",
+            "../../../../../../../home/susensio/.config/omarchy/indicators/Wluma"
+          ]
         }
       ],
       "centerEnd": [

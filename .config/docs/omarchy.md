@@ -257,4 +257,6 @@ That stage exists: 5.x runs idle detection over `ext-idle-notify-v1` and dims di
 Everything else is discovered: the ambient light sensor and the `eDP-1` backlight.
 It starts from a guess and learns from manual brightness changes, stored under `~/.local/share/wluma/`.
 It writes the backlight directly and leaves hyprsunset to Hyprland's own API, so those two coexist.
+The bar shows a wluma toggle as an indicator, `omarchy/indicators/Wluma.qml`: it is active while the unit is stopped, and a click stops or starts it, which lasts until the next login.
+The stock indicators widget loads `../indicators/<id>.qml` from its own package, so `omarchy/shell.json` lists all seven stock indicators plus an `items` id climbing out of it with `../` to that file; this is unofficial, and an update that checks the id would drop the toggle silently (verified 2026-12-08, `omarchy 4.5.0-3`).
 Follow its decisions with `journalctl --user -fu wluma`; for per-decision output stop the unit and run `RUST_LOG=debug wluma`.
