@@ -1,5 +1,26 @@
 # State
 
+## Omarchy 4.6 upgrade (2026-12-08, waiting; recheck around 2026-12-14)
+
+Staying on `4.5.0-3` and not running `omarchy update`, because 4.6.0 (2026-12-05) replaces the boot splash and login screen and drew early boot and login reports.
+
+Recheck:
+- Any release after v4.6.0, and the autologin keyring bugs [#22063](https://github.com/omacom/omarchy/issues/22063) and [#22037](https://github.com/omacom/omarchy/issues/22037).
+- Re-run the bugfix patch dry-run against the target tag (`~/Projects/omarchy` has `v4.6.0`).
+
+Before updating:
+- Commit pending work (the user finishes the GTK palette first), so migration edits show in `yadm diff`.
+- Drop `wheel-scroll`'s menu patch (it still applies, beside upstream's own wheel handler; check the emoji half), `battery-warning-discharging`, `uwsm-mise-shims` and the mimeapps half of `default-editor-mime`; 4.5 still needs them until then.
+- Decide on the new default touchpad gestures (`omarchy_default_gestures = false` turns them off).
+
+During and after:
+- Do not reboot if migration `1795834060` says a boot image was not rebuilt.
+- `power-discharging` and `browser-critical-timeout` no longer apply to 4.6.0: check whether the bugs remain, then rebase or drop.
+- Check `hypr/monitors.lua` after its rewrite; trial the new display panel with hyprmoncfg disabled (would supersede [ADR-0142](adr/0142-keep-hyprmoncfg-over-station.md)).
+- Try Folio; its Open and Save dialogs revert with `FileChooser=gtk` in `xdg-desktop-portal/hyprland-portals.conf`.
+- Automatic account rotation is gone ([#19743](https://github.com/omacom/omarchy/pull/19743)), so the agent accounts goal below shrinks to two accounts with a threshold notification.
+- Revisit [`plans/tpm2-luks.md`](plans/tpm2-luks.md): it assumes Plymouth, and TPM2+PIN unlock landed upstream after 4.6.0 ([#21887](https://github.com/omacom/omarchy/pull/21887)).
+
 ## Superwhisper's native dictation shortcut (2026-12-05, awaiting support)
 
 `Ctrl + Alt + Space` stays bound because Superwhisper refuses to save without a recording shortcut of its own (`Keep at least one recording shortcut`, unchanged in 1.4.1), and Omarchy's installer and migration `1793477875` set that chord for it.
@@ -106,8 +127,9 @@ Each is an ADR-0057 step under `yadm/bootstrap.d/omarchy/bugfix/`; delete it onc
 
 Committed 2026-09-29, reordered 2026-10-18 ([ADR-0092](../adr/0092-pi-tier-order-by-intelligence.md)) and 2026-11-05 ([ADR-0103](../adr/0103-pi-rung-order-shared-quota.md)): the auto-reviewer calls `alias/reviewer` from `pi-model-fallback-alias` (`pi/agent/model-alias.json`).
 
-- The `claude-bridge/claude-haiku-5-5` rung works only through three patches carrying [pi-claude-bridge#216](https://github.com/elidickinson/pi-claude-bridge/pull/216) (open): `pi-claude-bridge-index` and `-prompt-capture` add the standalone route, `pi-permission-auto-review-standalone` marks the reviewer's calls `promptKind: "standalone"`; the reviewer runs with `followUpReviews: "off"` because the standalone route takes user messages only.
-  Drop the bridge patches once #216 ships in a release, and the auto-review patch once the extension sets the marker itself.
+- The `claude-bridge/claude-haiku-5-5` rung works through two patches carrying [pi-claude-bridge#216](https://github.com/elidickinson/pi-claude-bridge/pull/216): `pi-claude-bridge-index` adds the standalone route, `pi-permission-auto-review-standalone` marks the reviewer's calls `promptKind: "standalone"`; the reviewer runs with `followUpReviews: "off"` because the standalone route takes user messages only.
+  #216 was closed unmerged on 2026-12-01: 0.13.0 removed prompt capture, so an extension's own system prompt goes to Claude Code like any other and the maintainer sees no need for the flag.
+  Untested on 0.13.2: remove both patches, run a reviewed command through the haiku rung, and restore `followUpReviews`; if it works, delete both patch directories and this item, otherwise report the failure on #216's thread.
 - Untested: whether `deepseek-v4.1-flash` and `mimo-v2.6-flash` judge risky asks as well as `codex-auto-review` does; only safe commands were exercised.
 
 ## pi model catalog
