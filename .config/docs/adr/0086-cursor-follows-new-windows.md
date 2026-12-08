@@ -44,3 +44,4 @@ Accepted: this works around a feature upstream declined to add, and becomes redu
 2026-10-09: The handler was completed with a pointer refresh.
 Re-dispatching focus warps through `CWindow::warpCursor()`, which moves only the hardware cursor and never calls `setPointerFocus`, and `fullWindowFocus` refreshes the pointer only under `input:follow_mouse = 0`, so with the default `1` a client kept the pointer coordinates of the last real motion and hit-tested the next click at the old spot.
 The handler now re-issues the warp in place through `hl.dsp.cursor.move` while `cursor:no_warps` is off, which runs `simulateMouseMovement` and re-sends pointer motion to the newly focused client.
+2026-12-08: the setting and the handler moved from `hypr/looknfeel.lua` to `hypr/windows.lua`.

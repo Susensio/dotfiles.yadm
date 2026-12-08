@@ -1,29 +1,35 @@
--- Region picker keys; slurp opens one selection layer per monitor, so the binds
--- are installed with the first layer and removed only after the last one closes.
+-- Region picker keys, from Omarchy's bindings/utilities.lua (ADR-0055) with
+-- Shift + Return for the whole screen. slurp opens one selection layer per
+-- monitor: the binds are enabled from the first to the last one.
 
 local selection_layers = 0
+local selection_keys = {
+  ["RETURN"] = "--take-window",
+  ["SHIFT + RETURN"] = "--take-fullscreen",
+  ["TAB"] = "--select-window next",
+  ["CTRL + TAB"] = "--select-window prev",
+  ["LEFT"] = "--select-window left",
+  ["RIGHT"] = "--select-window right",
+  ["UP"] = "--select-window up",
+  ["DOWN"] = "--select-window down",
+}
 local selection_binds = {}
+
+-- Unbinding the chord expires the handle; Hyprland 0.56 dereferences an expired
+-- handle in every method but tostring().
+local function alive(keybind)
+  return keybind ~= nil and tostring(keybind) ~= "HL.Keybind(expired)"
+end
 
 hl.on("layer.opened", function(layer)
   if layer.namespace == "selection" then
     selection_layers = selection_layers + 1
     if selection_layers == 1 then
-      selection_binds = {
-        hl.bind("RETURN", hl.dsp.exec_cmd("omarchy-capture-region --take-window"),
-          { description = "Capture highlighted window" }),
-        hl.bind("SHIFT + RETURN", hl.dsp.exec_cmd("omarchy-capture-region --take-fullscreen"),
-          { description = "Capture entire screen" }),
-        hl.bind("TAB", hl.dsp.exec_cmd("omarchy-capture-region --select-window next"),
-          { description = "Select next window to capture" }),
-        hl.bind("CTRL + TAB", hl.dsp.exec_cmd("omarchy-capture-region --select-window prev"),
-          { description = "Select previous window to capture" }),
-      }
-      for _, direction in ipairs({ "left", "right", "up", "down" }) do
-        table.insert(
-          selection_binds,
-          hl.bind(direction:upper(), hl.dsp.exec_cmd("omarchy-capture-region --select-window " .. direction),
-            { description = "Select window to capture" })
-        )
+      for keys, mode in pairs(selection_keys) do
+        if not alive(selection_binds[keys]) then
+          selection_binds[keys] = hl.bind(keys, hl.dsp.exec_cmd("omarchy-capture-region " .. mode))
+        end
+        selection_binds[keys]:set_enabled(true)
       end
     end
   end
@@ -33,11 +39,12 @@ hl.on("layer.closed", function(layer)
   if layer.namespace == "selection" and selection_layers > 0 then
     selection_layers = selection_layers - 1
     if selection_layers == 0 then
-      -- Unbind handles, not keys, to preserve any same-key user binding.
-      for _, keybind in ipairs(selection_binds) do
-        keybind:unbind()
+      -- Disabled, not unbound: unbind() removes every bind on the chord.
+      for _, keybind in pairs(selection_binds) do
+        if alive(keybind) then
+          keybind:set_enabled(false)
+        end
       end
-      selection_binds = {}
     end
   end
 end)

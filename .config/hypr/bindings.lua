@@ -37,8 +37,6 @@ o.bind("SUPER + mouse_down", "Next workspace", hl.dsp.focus({ workspace = "e+1" 
 o.bind("SUPER + mouse_up", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
 
 -- Window actions
--- The letter names where the border goes, as in tmux's resize-pane: Resize right
--- on a right-hand window narrows it.
 o.bind("SUPER + CTRL + H", "Resize left", hl.dsp.window.resize({ x = -40, y = 0, relative = true }), { repeating = true })
 o.bind("SUPER + CTRL + J", "Resize down", hl.dsp.window.resize({ x = 0, y = 40, relative = true }), { repeating = true })
 o.bind("SUPER + CTRL + K", "Resize up", hl.dsp.window.resize({ x = 0, y = -40, relative = true }), { repeating = true })
@@ -64,19 +62,20 @@ o.bind("SUPER + SHIFT + ALT + K", "Workspace to upper monitor", hl.dsp.workspace
 o.bind("SUPER + SHIFT + ALT + L", "Workspace to right monitor", hl.dsp.workspace.move({ monitor = "r" }))
 
 -- Apps
-o.bind("SUPER + RETURN", "Terminal", { omarchy = "terminal" })
+o.bind("SUPER + RETURN", "Terminal", o.launch_terminal())
 -- tm creates/attaches `main`, or opens sessionizer when called from $HOME
-o.bind("SUPER + SHIFT + RETURN", "Tmux", { launch = "omarchy-launch-terminal tm" })
+o.bind("SUPER + SHIFT + RETURN", "Tmux", "omarchy-launch-terminal tm")
 o.bind("SUPER + CTRL + RETURN", "Herdr", { omarchy = "terminal-herdr" })
 o.bind("SUPER + W", "Slim browser", { webapp = "https://www.google.com/" })
 o.bind("SUPER + SHIFT + W", "Browser", { omarchy = "browser" })
 o.bind("SUPER + E", "File manager", { omarchy = "filemanager" })
+o.bind("SUPER + F", "Find files & folders", "omarchy-shell shell toggle jesseburlamaque.omarchy-find")
 
 -- The agent pad itself is declared in hypr/pads.lua.
 o.bind("SUPER + SHIFT + A", "Claude", "omarchy-agent --claude")
 
 o.bind("XF86Calculator", "Calculator", { launch = "omacalc" })
-o.bind("SUPER + SPACE", "Omarchy menu", "omarchy-menu toggle")
+o.bind("SUPER + SPACE", "Omarchy menu", { menu = "root" })
 o.bind("SUPER + SHIFT + slash", "Keybindings", "omarchy-menu-keybindings")
 
 -- System
@@ -85,47 +84,44 @@ o.bind("SUPER + SHIFT + slash", "Keybindings", "omarchy-menu-keybindings")
 o.bind("code:160", "Lock system (MX Keys lock key, via keyd)", "omarchy-system-lock", { locked = true })
 o.bind("XF86PowerOff", "Suspend", "systemctl suspend-then-hibernate", { locked = true })
 o.bind("CTRL + XF86PowerOff", "Lock system", "omarchy-system-lock", { locked = true })
-o.bind("SUPER + XF86PowerOff", "System menu", "omarchy-menu toggle system", { locked = true })
+o.bind("SUPER + XF86PowerOff", "System menu", { menu = "system" }, { locked = true })
 o.bind("ALT + XF86PowerOff", "Screensaver", "omarchy-launch-screensaver force", { locked = true })
--- The same chord closes Resources again.
-o.bind("SUPER + ESCAPE", "Activity", function()
-  local window = hl.get_active_window()
-  if window and window.class == "org.gnome.Resources" then
-    hl.dispatch(hl.dsp.window.close())
-  else
-    hl.exec_cmd("omarchy-launch-or-focus org.gnome.Resources 'uwsm-app -- resources'")
+-- The same chord closes the monitor again; btop hardcodes Esc to its menu.
+local function toggle_app(class, command)
+  return function()
+    local window = hl.get_active_window()
+    if window and window.class == class then
+      hl.dispatch(hl.dsp.window.close())
+    else
+      hl.exec_cmd(command)
+    end
   end
-end)
--- btop hardcodes Esc to its menu, so the launcher closes it again.
-o.bind("SUPER + ALT + ESCAPE", "Activity (btop)", function()
-  local window = hl.get_active_window()
-  if window and window.class == "org.omarchy.btop" then
-    hl.dispatch(hl.dsp.window.close())
-  else
-    hl.exec_cmd("omarchy-launch-or-focus-tui btop")
-  end
-end)
+end
+o.bind("SUPER + ESCAPE", "Activity",
+  toggle_app("org.gnome.Resources", o.launch_sole("org.gnome.Resources", "resources")))
+o.bind("SUPER + ALT + ESCAPE", "Activity (btop)",
+  toggle_app("org.omarchy.btop", "omarchy-launch-or-focus-tui btop"))
 o.bind("switch:on:Lid Switch", nil, "omarchy-system-lid-close", { locked = true })
 o.bind("switch:off:Lid Switch", nil, "omarchy-hyprland-monitor-clamshell", { locked = true })
-o.bind("SUPER + comma", "Dismiss last notification", "omarchy-shell notifications dismissOne")
-o.bind("SUPER + SHIFT + comma", "Dismiss all notifications", "omarchy-shell notifications dismissAll")
-o.bind("SUPER + CTRL + comma", "Notification history", "omarchy-shell notifications showHistory")
-o.bind("SUPER + ALT + comma", "Act on newest notification", "omarchy-shell notifications act")
-o.bind("SUPER + CTRL + SHIFT + comma", "Notification keyboard control", "omarchy-shell notifications keyboard")
+o.bind("SUPER + comma", "Dismiss last notification", { ipc = "notifications.dismissOne" })
+o.bind("SUPER + SHIFT + comma", "Dismiss all notifications", { ipc = "notifications.dismissAll" })
+o.bind("SUPER + CTRL + comma", "Notification history", { ipc = "notifications.showHistory" })
+o.bind("SUPER + ALT + comma", "Act on newest notification", { ipc = "notifications.act" })
+o.bind("SUPER + CTRL + SHIFT + comma", "Notification keyboard control", { ipc = "notifications.keyboard" })
 
 -- Bar panels
-o.bind("SUPER + CTRL + W", "Wi-Fi panel", "omarchy-shell shell toggle omarchy.network")
-o.bind("SUPER + CTRL + B", "Bluetooth panel", "omarchy-shell shell toggle omarchy.bluetooth")
-o.bind("SUPER + CTRL + A", "Audio panel", "omarchy-shell shell toggle omarchy.audio")
-o.bind("SUPER + CTRL + D", "Display panel", "omarchy-shell shell toggle omarchy.monitor")
-o.bind("SUPER + CTRL + P", "Power panel", "omarchy-shell shell toggle omarchy.power")
+o.bind("SUPER + CTRL + W", "Wi-Fi panel", { panel = "omarchy.network" })
+o.bind("SUPER + CTRL + B", "Bluetooth panel", { panel = "omarchy.bluetooth" })
+o.bind("SUPER + CTRL + A", "Audio panel", { panel = "omarchy.audio" })
+o.bind("SUPER + CTRL + D", "Display panel", { panel = "omarchy.monitor" })
+o.bind("SUPER + CTRL + P", "Power panel", { panel = "omarchy.power" })
 
 -- Dictation: Insert holds to record, Shift + Insert toggles a latched session;
 -- Alt adds the same keys in Spanish. Each start sets the language first, so it
 -- stays on the last one used until the next start. The hold labels are
 -- Omarchy's stock strings; Superwhisper matches them to report the hold.
 local function dictate(lang, action)
-  return "bash -c 'superwhisper general set language \"\\\"" .. lang .. "\\\"\" >/dev/null; omarchy-dictation " .. action .. "'"
+  return "superwhisper general set language '\"" .. lang .. "\"' >/dev/null; omarchy-dictation " .. action
 end
 o.bind_hold("Insert", "Start dictation (push-to-talk)", dictate("en", "start"), "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 o.bind("SHIFT + Insert", "Toggle dictation", dictate("en", "toggle"))
@@ -136,14 +132,14 @@ o.bind("ALT + SHIFT + Insert", "Toggle Spanish dictation", dictate("es", "toggle
 o.bind("code:235", "Toggle laptop display", "omarchy-hyprland-monitor-internal toggle")
 
 -- Themes
-o.bind("SUPER + CTRL + T", "Theme menu", "omarchy-menu toggle theme")
-o.bind("SUPER + ALT + T", "Toggle gruvbox classic dark/light", "bash -lc '[[ $(<~/.local/state/omarchy/current/theme.name) == gruvbox-classic-light ]] && omarchy theme set gruvbox-classic || omarchy theme set gruvbox-classic-light'")
+o.bind("SUPER + CTRL + T", "Theme menu", { menu = "theme" })
+o.bind("SUPER + ALT + T", "Toggle gruvbox classic dark/light", '[ "$(cat ~/.local/state/omarchy/current/theme.name)" = gruvbox-classic-light ] && omarchy theme set gruvbox-classic || omarchy theme set gruvbox-classic-light')
 
 -- Power profile
 o.bind("SUPER + ALT + P", "Cycle power profile", "omarchy-powerprofiles-cycle")
 
 -- Radio toggles
-o.bind("SUPER + ALT + W", "Toggle wifi", "bash -lc '[[ $(nmcli -t -f WIFI radio) == enabled ]] && nmcli radio wifi off || nmcli radio wifi on'")
+o.bind("SUPER + ALT + W", "Toggle wifi", '[ "$(nmcli -t -f WIFI radio)" = enabled ] && nmcli radio wifi off || nmcli radio wifi on')
 o.bind("SUPER + ALT + B", "Toggle bluetooth", "omarchy-bluetooth-power toggle")
 o.bind_toggle("SUPER + ALT + N", "Toggle nightlight", "nightlight")
 o.bind_toggle("SUPER + ALT + I", "Toggle locking on idle", "idle")
@@ -158,11 +154,8 @@ end)
 
 -- Capture
 o.bind("PRINT", "Screenshot", "omarchy-capture-screenshot")
-o.bind("SUPER + PRINT", "Capture menu", "omarchy-menu toggle capture")
+o.bind("SUPER + PRINT", "Capture menu", { menu = "capture" })
 o.bind("SHIFT + PRINT", "Extract text (OCR)", "omarchy-capture-text")
 o.bind("CTRL + PRINT", "Scan QR code", "omarchy-capture-qr")
 o.bind("ALT + PRINT", "Color picker", "pkill hyprpicker || hyprpicker -a")
 require("hypr.region-picker")
-
--- Omarchy Find file search overlay
-o.bind("SUPER+F", "Find files & folders", "omarchy-shell shell toggle jesseburlamaque.omarchy-find")

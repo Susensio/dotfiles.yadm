@@ -45,7 +45,7 @@ Several Omarchy commands edit files yadm tracks, so a `yadm diff` after them is 
   Omarchy has a `post-update` hook but no pre-update one; review the diff by hand.
   The post-update hook reruns `yadm bootstrap`, which reapplies what the update undid.
   A second post-update hook runs `maintenance --new` and, when it finds something it has not reported before, sends a notification that opens `pi /maintenance` ([ADR-0096](adr/0096-maintenance-report-from-tracked-links.md)); `maintenance` alone prints the full report.
-  An update can also re-ship Omarchy's stock `hypr/looknfeel.lua` template over the user override (the 2026-11-05 update did): restore it from git if the `dim_special = 0.5` comment vanishes ([ADR-0065](adr/0065-scratchpad-bar-chip-and-cues.md)).
+  An update can also re-ship Omarchy's stock `hypr/looknfeel.lua` template over the user override (the 2026-11-05 update did): restore it from git if `rounding = 5` or `dim_inactive` vanish.
 - A theme switch writes `omarchy/theme.name` and the Herdr theme name in `herdr/config.toml` and `herdr/scratchpad.toml` (§Theme templates).
 - The editor menu writes `EDITOR` into `environment.d/tools.conf` ([ADR-0047](adr/0047-helix-canonical-editor-name.md)).
 - The text-size slider (`omarchy display text size`) sets three things at once: `[font] base-size` in `omarchy/shell.toml`, the font size in `foot/foot.ini`, and GTK's `text-scaling-factor` in dconf, which is not tracked.
@@ -58,7 +58,7 @@ Reaching this machine or `nuc` from another is in [access.md](access.md).
 `omarchy/theme.name` records the selected theme slug in yadm: the `theme-set.d/record-theme` hook updates it on a normal theme switch, so commit that change to carry the choice to another machine ([ADR-0070](adr/0070-omarchy-theme-selection-hook.md)).
 Bootstrap selects it through Omarchy when the current theme is absent or different; a headless first run applies the background link and renders files for the next login without retinting running applications.
 Omarchy renders `omarchy/themed/` into `~/.local/state/omarchy/current/theme`, state yadm ignores, only during a theme set ([ADR-0052](adr/0052-direct-omarchy-tmux-palette.md)).
-Hyprland cannot read `colors.toml` at load time, so `hypr/looknfeel.lua` requires the rendered `hypr-palette.lua`, and a clone that predates the template fails its config rather than merely losing styling.
+Hyprland cannot read `colors.toml` at load time, so `hypr/zen.lua` requires the rendered `hypr-palette.lua`, and a clone that predates the template fails its config rather than merely losing styling.
 `bootstrap.d/omarchy/00_theme.sh` re-renders whenever a tracked or update-refreshed template, or the current theme's `colors.toml`, is missing from the theme directory or newer than its render; it reloads Hyprland after (headless rendering skips Omarchy's reload) and stays silent when nothing is stale.
 `themed/shell.toml.tpl` pins only the bar surface to the theme's `darker_background`, shadowing the stock shell template that renders every other surface; a machine-level `omarchy/shell.toml` key would win over the rendered file.
 `themed/pi.json.tpl` renders the stock Pi template's roles from other colors: tool titles and syntax variables from the foreground, links from the theme's blue, tool output from a foreground/bright-blue mix, and the running and finished tool boxes from the theme's green and cyan, leaving the accent to Pi's prompt and spinner rather than to every panel and border.
@@ -212,7 +212,7 @@ It runs Chromium directly outside Wayland or when the proxy is missing; proxy er
 `wl-relabel/rules.toml` labels Chromium windows requesting server-side decorations with a minimum width below 400 as `chromium-popup` before their first mapping commit.
 Normal windows declared a 500px minimum and popups 179px when checked with Chromium 152.
 Undocked DevTools is claimed first and keeps its original class.
-The popup label avoids Omarchy's forced browser tiling rule, and `hypr/hyprland.lua` floats and centres it without overriding Chromium's requested geometry.
+The popup label avoids Omarchy's forced browser tiling rule, and `hypr/windows.lua` floats and centres it without overriding Chromium's requested geometry.
 Title-change handlers were rejected because they briefly tiled the popup and rearranged existing windows before floating it.
 
 Both the service (`/usr/bin/env chromium`) and the local desktop entry (`Exec=chromium`) resolve the session PATH, whose overrides directory precedes system directories.

@@ -17,8 +17,5 @@ hl.config({
   },
 })
 
--- Chromium and its webapps scroll too fast at the raw base; 0.6 is the middle ground.
-o.window("(chromium|chrome-.*)", { scroll_touchpad = 0.6 })
-
--- One entry per mouse; the name comes from `hyprctl devices`. MX Master 3
+-- MX Master 3; the name comes from `hyprctl devices`.
 hl.device({ name = "logitech-mx-master-3-1", accel_profile = "flat", sensitivity = 0.8 })
