@@ -127,9 +127,8 @@ Each is an ADR-0057 step under `yadm/bootstrap.d/omarchy/bugfix/`; delete it onc
 
 Committed 2026-09-29, reordered 2026-10-18 ([ADR-0092](../adr/0092-pi-tier-order-by-intelligence.md)) and 2026-11-05 ([ADR-0103](../adr/0103-pi-rung-order-shared-quota.md)): the auto-reviewer calls `alias/reviewer` from `pi-model-fallback-alias` (`pi/agent/model-alias.json`).
 
-- The `claude-bridge/claude-haiku-5-5` rung works through two patches carrying [pi-claude-bridge#216](https://github.com/elidickinson/pi-claude-bridge/pull/216): `pi-claude-bridge-index` adds the standalone route, `pi-permission-auto-review-standalone` marks the reviewer's calls `promptKind: "standalone"`; the reviewer runs with `followUpReviews: "off"` because the standalone route takes user messages only.
-  #216 was closed unmerged on 2026-12-01: 0.13.0 removed prompt capture, so an extension's own system prompt goes to Claude Code like any other and the maintainer sees no need for the flag.
-  Untested on 0.13.2: remove both patches, run a reviewed command through the haiku rung, and restore `followUpReviews`; if it works, delete both patch directories and this item, otherwise report the failure on #216's thread.
+- The `claude-bridge/claude-haiku-5-5` rung needs no patches since pi-claude-bridge 0.13.x: [#216](https://github.com/elidickinson/pi-claude-bridge/pull/216) was closed unmerged on 2026-12-01 because 0.13.0 removed prompt capture, and a reviewer run on 0.13.2 with both local patches removed allowed commands through the normal path (2026-12-08); both patch directories are deleted.
+  `followUpReviews: "off"` in `pi/agent/extensions/pi-permission-auto-review/config.json` dates from the standalone route; untested whether it can go.
 - Untested: whether `deepseek-v4.1-flash` and `mimo-v2.6-flash` judge risky asks as well as `codex-auto-review` does; only safe commands were exercised.
 
 ## pi model catalog
