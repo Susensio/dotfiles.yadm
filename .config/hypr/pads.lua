@@ -1,11 +1,11 @@
 -- Named special workspaces ("pads"), declared once: key, label, window class,
 -- and seed together. A pad with `move` also gets Shift on its key.
 
--- Every special workspace shares one shape: the desktop gap scaled up, flush at
--- the top. A window rule's size would freeze at map time; gaps follow the monitor.
 -- Hyprland's 0.2 dims too little for the covered workspace to read as behind.
 hl.config({ decoration = { dim_special = 0.5 } })
 
+-- Every special workspace shares one shape: the desktop gap scaled up, flush at
+-- the top. A window rule's size would freeze at map time; gaps follow the monitor.
 local gap = hl.get_config("general.gaps_out")
 hl.workspace_rule({
   workspace = "s[true]",

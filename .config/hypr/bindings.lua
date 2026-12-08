@@ -133,13 +133,14 @@ o.bind("code:235", "Toggle laptop display", "omarchy-hyprland-monitor-internal t
 
 -- Themes
 o.bind("SUPER + CTRL + T", "Theme menu", { menu = "theme" })
-o.bind("SUPER + ALT + T", "Toggle gruvbox classic dark/light", '[ "$(cat ~/.local/state/omarchy/current/theme.name)" = gruvbox-classic-light ] && omarchy theme set gruvbox-classic || omarchy theme set gruvbox-classic-light')
+o.bind("SUPER + ALT + T", "Toggle gruvbox classic dark/light", 'test "$(cat ~/.local/state/omarchy/current/theme.name)" = gruvbox-classic-light && omarchy theme set gruvbox-classic || omarchy theme set gruvbox-classic-light')
 
 -- Power profile
 o.bind("SUPER + ALT + P", "Cycle power profile", "omarchy-powerprofiles-cycle")
 
 -- Radio toggles
-o.bind("SUPER + ALT + W", "Toggle wifi", '[ "$(nmcli -t -f WIFI radio)" = enabled ] && nmcli radio wifi off || nmcli radio wifi on')
+-- `test`, not `[`: Hyprland reads a leading bracket as exec rules.
+o.bind("SUPER + ALT + W", "Toggle wifi", 'test "$(nmcli -t -f WIFI radio)" = enabled && nmcli radio wifi off || nmcli radio wifi on')
 o.bind("SUPER + ALT + B", "Toggle bluetooth", "omarchy-bluetooth-power toggle")
 o.bind_toggle("SUPER + ALT + N", "Toggle nightlight", "nightlight")
 o.bind_toggle("SUPER + ALT + I", "Toggle locking on idle", "idle")
