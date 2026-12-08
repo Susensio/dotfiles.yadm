@@ -10,8 +10,9 @@ cmp -s "$ASSETS_DIR/pam-sudo-askpass" "$PAM" ||
   sudo install -Dv --mode=644 "$ASSETS_DIR/pam-sudo-askpass" "$PAM"
 
 # The PAM service must exist before sudoers names it, or `sudo -A` has no stack to run.
+# sudoers.d is root-only, so only existence can be checked without sudo.
 SUDOERS=/etc/sudoers.d/50-agent-sudo
-if ! sudo cmp -s "$ASSETS_DIR/sudoers-agent-sudo" "$SUDOERS"; then
+if [[ ! -e $SUDOERS ]]; then
   visudo -cqf "$ASSETS_DIR/sudoers-agent-sudo"
   sudo install -Dv --mode=440 "$ASSETS_DIR/sudoers-agent-sudo" "$SUDOERS"
 fi
