@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Temporary: one CSV row per run (timer, every minute) to compare power profiles.
+# `power-log summary` averages it. Remove with the units, see docs/BACKLOG.md.
+set -euo pipefail
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}
+csv=$state/power-log.csv
+last=$state/power-log.last
+rapl=/sys/class/powercap/intel-rapl
+bat=/sys/class/power_supply/BAT0
+
+if [[ ${1:-} == summary ]]; then
+  awk -F, 'NR>1{k=$2" "$3; n[k]++; p[k]+=$8; b[k]+=$7; u[k]+=$11} END{printf "%-24s %6s %8s %8s %8s\n","status profile","rows","psys_W","bat_W","busy%"; for(k in n) printf "%-24s %6d %8.2f %8.2f %8.1f\n",k,n[k],p[k]/n[k],b[k]/n[k],u[k]/n[k]}' "$csv" | sort
+  exit
+fi
+
+read -r _ u n s idle io irq sirq _ < /proc/stat
+busy=$((u + n + s + irq + sirq)); total=$((busy + idle + io))
+pkg=$(<$rapl/intel-rapl:0/energy_uj); psys=$(<$rapl/intel-rapl:1/energy_uj)
+now=$(date +%s)
+
+if [[ -f $last ]]; then
+  read -r t0 pkg0 psys0 busy0 total0 < "$last"
+  dt=$((now - t0))
+  # energy_uj wraps at max_energy_range_uj; skip the row on a wrap or a long gap (suspend).
+  if ((dt > 0 && dt < 180 && pkg >= pkg0 && psys >= psys0)); then
+    status=$(<$bat/status)
+    v=$(<$bat/voltage_now); i=$(<$bat/current_now)
+    [[ -f $csv ]] || echo "ts,status,profile,platform,capacity,backlight,bat_w,psys_w,pkg_w,load1,busy_pct" > "$csv"
+    awk -v ts="$now" -v st="$status" -v pr="$(powerprofilesctl get)" -v pl="$(</sys/firmware/acpi/platform_profile)" \
+        -v cap="$(<$bat/capacity)" -v bl="$(</sys/class/backlight/intel_backlight/brightness)" \
+        -v v="$v" -v i="$i" -v dt="$dt" -v pkg="$pkg" -v pkg0="$pkg0" -v psys="$psys" -v psys0="$psys0" \
+        -v b="$busy" -v b0="$busy0" -v t="$total" -v t0="$total0" -v la="$(cut -d' ' -f1 /proc/loadavg)" \
+        'BEGIN{bw=(st=="Discharging")? v*i/1e12 : 0; printf "%s,%s,%s,%s,%s,%s,%.2f,%.2f,%.2f,%s,%.1f\n",ts,st,pr,pl,cap,bl,bw,(psys-psys0)/1e6/dt,(pkg-pkg0)/1e6/dt,la,(t>t0)?100*(b-b0)/(t-t0):0}' >> "$csv"
+  fi
+fi
+echo "$now $pkg $psys $busy $total" > "$last"
