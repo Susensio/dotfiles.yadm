@@ -26,10 +26,12 @@
   },
   "pi-claude-bridge": {
     "decision": "bundle",
-    "reason": "@anthropic-ai/claude-agent-sdk stays external: it locates its native CLI through import.meta.url and would throw once inlined. Patched; the bundle is rebuilt when the patch stamp changes. 0.10.0 added cache-trace.ts hits: the bundle lands at <pkg>/.pi-bundler/bundle.mjs, one level under the package, so its `../package.json` and its createRequire both see what src/ saw; a probe on 0.10.0 printed BRIDGE_VERSION 0.10.0 and sdk 0.3.308.",
+    "reason": "@anthropic-ai/claude-agent-sdk stays external: it locates its native CLI through import.meta.url and would throw once inlined. Patched; the bundle is rebuilt when the patch stamp changes. 0.10.0 added cache-trace.ts hits: the bundle lands at <pkg>/.pi-bundler/bundle.mjs, one level under the package, so its `../package.json` and its createRequire both see what src/ saw; a probe on 0.10.0 printed BRIDGE_VERSION 0.10.0 and sdk 0.3.308. 0.13.2 cc-child.ts resolves the external SDK with createRequire(import.meta.url).resolve; from .pi-bundler/ the walk up reaches the same hoisted node_modules, so it is inert (reviewed 2026-12-08).",
     "reviewedKinds": [
       "pi-claude-bridge/src/cache-trace.ts:import.meta.url\u00d72",
-      "pi-claude-bridge/src/cache-trace.ts:createRequire\u00d71"
+      "pi-claude-bridge/src/cache-trace.ts:createRequire\u00d71",
+      "pi-claude-bridge/src/cc-child.ts:import.meta.url\u00d71",
+      "pi-claude-bridge/src/cc-child.ts:createRequire\u00d72"
     ],
     "externals": [
       "@anthropic-ai/claude-agent-sdk"

@@ -7,7 +7,7 @@
 +import { isStandalonePrompt, runStandalone } from "./standalone.js";
  import { BRIDGE_VERSION, packageVersion, setTraceNotifier, traceAssertReady, traceEvent, traceId, traceInput, traceQueryStart, traceSignalId, traceSnapshot, traceStrict } from "./cache-trace.js";
  import { DEBUG, debug, makeCliDebugOptions, moduleInstanceId } from "./debug.js";
- import { CC_CHILD_ENV, ccChildEnv, CLAUDE_MD_EXCLUDES, errorMessage, REASONING_TO_EFFORT, resultErrorText } from "./cc-child.js";
+ import { bundledClaudeExecutable, CC_CHILD_ENV, ccChildEnv, CLAUDE_MD_EXCLUDES, errorMessage, REASONING_TO_EFFORT, resultErrorText } from "./cc-child.js";
 @@ -370,6 +371,28 @@
  }
  
@@ -37,7 +37,7 @@
  function isolatedStreamFn(model: Model<any>, context: Context, options?: SimpleStreamOptions, traceCallId?: string): AssistantMessageEventStream {
  	const stream = createAssistantMessageEventStream();
  	void runIsolatedSummary(model, context, options, stream, traceCallId);
-@@ -1765,6 +1788,14 @@
+@@ -1794,6 +1817,14 @@
  	context = toBridgeContext(context);
  	traceInput(traceCallId, sourceContext, context, model, options);
  
