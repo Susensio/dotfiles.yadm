@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Replays the Bootstrap workflow's omarchy job on this machine in a rootless podman
 # container, against the committed local repo (unpushed commits included).
-# The Omarchy install block is read from the CI action itself, so the two cannot drift.
+# The Omarchy install script is the CI action's own file, so the two cannot drift.
 # Usage: bootstrap-ci-local [--fresh]   --fresh reinstalls Omarchy instead of reusing the cached image
 set -euo pipefail
 
 name=omarchy-ci
 base=localhost/omarchy-ci-base
-action=$HOME/.github/actions/omarchy/action.yml
+install=$HOME/.github/actions/omarchy/install.sh
 repo=$(yadm introspect repo)
 as_dev() {
   podman exec -i -u dev -w /home/dev -e USER=dev -e LOGNAME=dev -e GITHUB_TOKEN \
@@ -27,9 +27,7 @@ podman exec "$name" systemctl is-system-running --wait || true
 if [[ $image != "$base" ]]; then
   GH_TOKEN=${GH_TOKEN:-$(gh auth token 2>/dev/null || true)}
   export GH_TOKEN
-  # The script between the heredoc markers of the action's "Install Omarchy" step
-  awk "/name: Install Omarchy/ {on=1} on && /<<'EOF'/ {body=1; next} body && /^ *EOF\$/ {exit} body" "$action" | sed 's/^        //' |
-    podman exec -i -e GH_TOKEN "$name" bash -euo pipefail
+  podman exec -i -e GH_TOKEN "$name" bash -euo pipefail <"$install"
   podman commit --quiet "$name" "$base" >/dev/null
 fi
 
