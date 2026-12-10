@@ -12,3 +12,6 @@ defaults/*.lock
 plugins/thefreshoffice.speaker-calibrator/
 plugins/io.github.juancasanueva.plugin-manager/
 plugins/jesseburlamaque.omarchy-find/
+# Installed and refreshed by spotifast itself from spotifast/themes/
+themed/spotifast.json.tpl
+hooks/theme-set.d/spotifast-theme
