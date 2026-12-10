@@ -52,7 +52,7 @@ Researched 2026-11-25 against tmux 3.8 (installed) and master (`next-3.9`, head 
    Hidden is still per window, so it would not make a float follow you.
 5. **3.8 floating-pane bugs.**
    [#5384](https://github.com/tmux/tmux/issues/5384) (closed): a `run-shell` binding that creates a floating pane and waits on it deadlocks key input; use `new-pane -W`.
-   Open: [#5892](https://github.com/tmux/tmux/issues/5892) (a lone float cannot be zoomed). [#5906](https://github.com/tmux/tmux/issues/5906) (popup output lost on a deferred redraw) was closed 2026-11-28 with the fix applied to `release_3.8a`, not yet released (3.8 is the latest tag).
+   Open: [#5892](https://github.com/tmux/tmux/issues/5892) (a lone float cannot be zoomed). [#5906](https://github.com/tmux/tmux/issues/5906) (popup output lost on a deferred redraw) was closed 2026-11-28; the fix shipped in 3.8a (2026-12-09), not yet in Arch (still 3.8-1).
    The `run` aliases are the reason to leave the popup callers alone until 3.9.
 
 ### `new-pane` vs `popup` for the scratchpad (tested on 3.8)
