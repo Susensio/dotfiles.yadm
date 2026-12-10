@@ -12,15 +12,6 @@ hl.workspace_rule({
   gaps_out = { top = 0, right = 10 * gap.right, bottom = 5 * gap.bottom, left = 10 * gap.left },
 })
 
--- Omarchy names an --app window after the URL's host and path. Used unescaped as
--- the class regex: its dots also match themselves.
-local function webapp_class(url)
-  local helper = io.popen("omarchy-webapp-window-class " .. url)
-  local class = helper:read("*l")
-  helper:close()
-  return class
-end
-
 local PADS = {
   -- Replaces Omarchy's agent console on Super+grave: a plain terminal.
   { name = "term", key = "grave", label = "Terminal pad", move = true,
@@ -30,8 +21,7 @@ local PADS = {
     class = "zapfast", seed = "zapfast" },
 
   { name = "spotify", key = "XF86AudioPlay", label = "Spotify pad",
-    class = webapp_class("https://open.spotify.com/"),
-    seed = "omarchy-launch-webapp https://open.spotify.com/" },
+    class = "spotifast", seed = "spotifast" },
 
   -- No class: an agent opened from the menu stays where it was opened, and only
   -- this seed lands here, because the toggle has already focused the pad.
