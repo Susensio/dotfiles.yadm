@@ -40,6 +40,7 @@
       "Bash(pass *)",
       "Read(~/.local/share/secrets/**)",
       "Read(//**/*.env)",
+      "Read(//**/*.env.*)",
       "Read(//**/*.envrc)",
       "Read(//**/*.pem)",
       "Read(//**/*.key)",
