@@ -59,7 +59,7 @@ pattern but generalizes it: bells are one more source feeding the same store.
 
 **A first-party plugin, not config.** `~/Projects/tmux-notify` with a
 `notify.tmux` entrypoint. Plugins here are managed by tpack, declared as
-`set -g @plugin` in `90_plugins.conf` ([ADR-0061](../docs/adr/0061-adopt-tpack-for-plugins.md));
+`set -g @plugin` in `90_plugins.conf` ([ADR-0061](../adr/0061-adopt-tpack-for-plugins.md));
 a local, not-yet-published checkout doesn't qualify for that path, so it is
 sourced instead by an explicit `run-shell` line in `90_plugins.conf`, guarded
 on the checkout existing. The engine is generic and reusable; this repo keeps

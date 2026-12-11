@@ -10,7 +10,7 @@ Still open:
 - Observe the next suspend/resume with the same shell PID: icon on, panel switch checked, discovery working.
   A regression there means the `GetAll` reply raced the transition on this controller (the delayed re-read sketched in #7573), not that the wrong patch was adopted; `omarchy restart shell` remains the stopgap.
 - Drop the local build when omarchy-pkgs ships pkgrel 17+ carrying `bluetooth-adapter-resync.patch` (check the master PKGBUILD: merged is not shipped), then reinstall the repo package to be stock again, since `-Syu` sees an official pkgrel 17 as equal to the local one.
-- Rebuild after a Qt ABI update rejects the local binary (the PR author hit this under Qt 6.12) or when the repo quickshell recipe moves past this pin: take the then-current recipe, keep the one-line patch, and follow the steps in `omarchy.md`.
+- Rebuild when a Qt ABI update rejects the local binary or the repo recipe moves past this pin, following `omarchy.md`.
 
 ## Omarchy 4.6 upgrade (2026-12-08, waiting; recheck around 2026-12-14)
 
@@ -35,8 +35,8 @@ During and after:
 
 ## Superwhisper's native dictation shortcut (2026-12-05, awaiting support)
 
-`Ctrl + Alt + Space` stays bound because Superwhisper refuses to save without a recording shortcut of its own (`Keep at least one recording shortcut`, unchanged in 1.4.1), and Omarchy's installer and migration `1793477875` set that chord for it.
-The invariant, the inert `shortcuts pause on` and the bind description the settings window matches are in [`docs/omarchy.md`](omarchy.md) (Dictation).
+`Ctrl + Alt + Space` stays bound because Superwhisper refuses to save without a recording shortcut of its own.
+The invariant, the moving installer/migration, the inert `shortcuts pause on` and the bind description the settings window matches are in [`docs/omarchy.md`](omarchy.md) (Dictation).
 
 Still open:
 - Send the draft in `.scratch/superwhisper-report-short.md` (long form beside it) to support@superwhisper.com; email is the only tracker, since `superultrainc/superwhisper-linux-releases` disables issues. Ask the zero-shortcut half on [superwhisper.userjot.com](https://superwhisper.userjot.com), which answers scripted requests with 500, so its duplicates are unchecked.
@@ -124,22 +124,20 @@ Each is an ADR-0057 step under `yadm/bootstrap.d/omarchy/bugfix/`; delete it onc
   #13364 was closed 2026-11-23 as superseded by [#19891](https://github.com/omacom/omarchy/pull/19891), which replaces the line with a fork-free prepend that dedupes instead; keep the step until the packaged file carries that block (the patch then stops applying).
 - `hypr-envs-path.sh`: [#13351](https://github.com/omacom/omarchy/pull/13351) drops the `PATH` prepend from `default/hypr/envs.lua`.
 - `keybindings-menu-submaps.sh` was dropped after 4.5: with no submap bindings left (ADR-0076) it patched a menu that had nothing to group, and the patch no longer applies.
-- `keyboard-backlight-hibernate.sh` was dropped on 2026-11-23: the installed hook already calls `omarchy-brightness-keyboard off` before hibernating and `restore` after resume, so the patch no longer applies (checked against `omarchy 4.5.0-3`).
-  Observe the next suspend-then-hibernate resume.
+- Observe the next suspend-then-hibernate resume (the dropped `keyboard-backlight-hibernate.sh` step's open half; the drop is recorded in [`omarchy.md`](omarchy.md)).
 - `nightlight-schedule-refresh.sh`: [#13684](https://github.com/omacom/omarchy/pull/13684) (worktree `~/Projects/omarchy-nightlight`) re-probes hyprsunset a second past every minute, so the 07:00/20:00 switches reach the bar ([issue #8286](https://github.com/omacom/omarchy/issues/8286)); `nightlight-probe-guard.patch` drops a probe that lands while a toggle is applying.
   Observe the next scheduled switches, including one crossed while suspended.
   [hyprwm/hyprsunset#95](https://github.com/hyprwm/hyprsunset/pull/95) (per-profile `on-switch`) merged 2026-10-09, but the newest release is still v0.4.0 (2026-07-13) and the installed binary has no `on-switch` flag, so the polling stays until the first release after v0.4.0 ships (checked 2026-11-11; no later tag exists yet); `on-switch = omarchy-shell -q nightlight refresh` in `hypr/hyprsunset.conf` then replaces it.
-- `pi-theme-agent-dir.sh` was dropped on 2026-11-23: the packaged `omarchy-theme-set-pi` already honours `PI_CODING_AGENT_DIR` (checked against `omarchy 4.5.0-3`), so the patch no longer applies. #13693 stayed closed unmerged; #13691 is still open for the skills-link half.
 - `default-editor-mime.sh`: applies [#7446](https://github.com/omacom/omarchy/pull/7446), so text files opened from a file manager follow the menu's editor; `mime.sh` points at its handler and keeps doing so after the step goes.
   A review proposing the handler in the shipped `mimeapps.list` instead is on the PR, branch `default-editor-handler-review` on the fork; refresh the patch if the PR adopts it.
 - `default-filemanager.sh`: applies [#10542](https://github.com/omacom/omarchy/pull/10542), a Defaults entry for the file manager; Super + E calls its `omarchy-launch-filemanager`, so revert that binding if the PR is rejected.
   A review with three follow-up commits (launch through the desktop entry, shims for `omarchy-launch-nautilus`, leave foreign FileManager1 registrations alone) is on the PR, branch `default-filemanager-review` on the fork; refresh the step if the PR adopts them.
-- `wheel-scroll.sh`: applies [#8959](https://github.com/omacom/omarchy/pull/8959), so touchpad scrolling moves the menus and the emoji picker by an eighth of the list per notch (the slowness is [issue #7361](https://github.com/omacom/omarchy/issues/7361); Hyprland's `touchpad.scroll_factor = 0.4` applies to layer surfaces and has no layer-rule override).
+- `wheel-scroll.sh`: applies [#8959](https://github.com/omacom/omarchy/pull/8959); what it does is in [`omarchy.md`](omarchy.md).
   Applied by a terminal `yadm bootstrap` on 2026-10-05; pending `omarchy-restart-shell`, then a real touchpad check that rows still hover and click.
 
 ## pi permission reviewer
 
-Committed 2026-09-29, reordered 2026-10-18 ([ADR-0092](../adr/0092-pi-tier-order-by-intelligence.md)) and 2026-11-05 ([ADR-0103](../adr/0103-pi-rung-order-shared-quota.md)): the auto-reviewer calls `alias/reviewer` from `pi-model-fallback-alias` (`pi/agent/model-alias.json`).
+Committed 2026-09-29, reordered 2026-10-18 ([ADR-0092](adr/0092-pi-tier-order-by-intelligence.md)) and 2026-11-05 ([ADR-0103](adr/0103-pi-rung-order-shared-quota.md)): the auto-reviewer calls `alias/reviewer` from `pi-model-fallback-alias` (`pi/agent/model-alias.json`).
 
 - The `claude-bridge/claude-haiku-5-5` rung needs no patches since pi-claude-bridge 0.13.x: [#216](https://github.com/elidickinson/pi-claude-bridge/pull/216) was closed unmerged on 2026-12-01 because 0.13.0 removed prompt capture, and a reviewer run on 0.13.2 with both local patches removed allowed commands through the normal path (2026-12-08); both patch directories are deleted.
   `followUpReviews` is back at its default `auto` (2026-12-08): three reviews on the haiku rung resumed one session with 83–88% cache hits.

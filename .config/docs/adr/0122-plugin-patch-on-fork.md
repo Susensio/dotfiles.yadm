@@ -6,7 +6,7 @@ Date: 2026-11-22
 ## Context
 
 Two carriers already exist for code that is fixed locally before upstream ships it.
-[ADR-0057](0057-patch-omarchy-system-files-per-pr.md) patches an Omarchy system file from a bootstrap step, one step per PR, applying a diff idempotently under `sudo`.
+[ADR-0057](0057-omarchy-bugfix-patch-steps.md) patches an Omarchy system file from a bootstrap step, one step per PR, applying a diff idempotently under `sudo`.
 The [Omamail patch](../STATE.md) instead edits a plugin clone's working tree and reverts the edit before each update.
 
 `omarchy plugin update` runs `git fetch origin HEAD` and then `git merge --ff-only FETCH_HEAD`.
@@ -23,7 +23,7 @@ A local fix to a plugin clone is carried as a commit on the user's fork of that 
 Upstream stays attached as a second remote named `upstream`, and the fork's `main` holds the fix.
 The branch sent as a pull request's head is the same commit, so the deployed tree and the submitted tree cannot diverge.
 This narrows [ADR-0072](0072-omarchy-plugin-source-declaration.md)'s accepted consequence: a fork-carried patch is a pushed commit, not a working-tree edit, so the revert-before-update instruction no longer applies to it.
-[ADR-0057](0057-patch-omarchy-system-files-per-pr.md) continues to govern Omarchy system files.
+[ADR-0057](0057-omarchy-bugfix-patch-steps.md) continues to govern Omarchy system files.
 
 `maintenance` reports every forked clone that has fallen behind `upstream`, and every one whose patch is already upstream by patch identity, with the command that rebases or retires it.
 

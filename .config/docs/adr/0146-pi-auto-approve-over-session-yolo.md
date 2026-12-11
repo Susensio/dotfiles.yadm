@@ -1,4 +1,4 @@
-# ADR-0140: Use the permission system's own auto-approve instead of a session-yolo link
+# ADR-0146: Use the permission system's own auto-approve instead of a session-yolo link
 
 Status: Accepted
 Date: 2026-11-30
