@@ -3,52 +3,50 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 
-// Active while wluma is stopped, so the exception shows like stay awake does.
+// Active while wluma adjusts, as night light is while the filter is on.
 // Tooltips name the mode a click switches to, as Night Light / Day Light do.
+// Pausing, not stopping the unit: a stop soon after a start hangs for seconds
+// and has crashed the daemon, and a paused wluma neither adjusts nor learns.
 BarIndicator {
   id: root
 
-  property bool stopped: false
+  property bool paused: false
 
-  active: stopped
+  active: !paused
   activeText: "󰃡"
   inactiveText: "󰃡"
-  activeTooltipText: "Auto Brightness"
-  inactiveTooltipText: "Fixed Brightness"
+  activeTooltipText: "Fixed Brightness"
+  inactiveTooltipText: "Auto Brightness"
 
   function toggle() {
     if (!root.bar) return
-    root.bar.run("systemctl --user " + (stopped ? "start" : "stop") + " wluma.service")
-    stopped = !stopped
-    recheck.restart()
+    // A daemon that is down cannot be toggled, so start it instead.
+    root.bar.run("wluma toggle --all || systemctl --user start wluma")
+    paused = !paused
   }
 
-  Component.onCompleted: probe.running = true
-
-  Process {
-    id: probe
-    command: ["systemctl", "--user", "is-active", "--quiet", "wluma.service"]
-    onExited: function(code) { root.stopped = code !== 0 }
-  }
-
-  // The unit's own property changes, so a key binding or a terminal shows up at
-  // once; the slow poll only covers the monitor dying.
+  // wluma streams its status as it changes, so a key binding shows up at once.
   Process {
     id: watch
     running: true
-    command: ["busctl", "--user", "--match",
-      "type='signal',sender='org.freedesktop.systemd1',path='/org/freedesktop/systemd1/unit/wluma_2eservice'",
-      "monitor"]
+    command: ["wluma", "watch", "--json"]
     stdout: SplitParser {
-      onRead: function(line) { if (line.indexOf("PropertiesChanged") !== -1) recheck.restart() }
+      onRead: function(line) {
+        try {
+          var outputs = JSON.parse(line).outputs
+          root.paused = outputs.length > 0 && outputs.every(function(o) { return o.paused })
+        } catch (error) {
+        }
+      }
     }
-    onExited: restartWatch.start()
+    // Exits with the daemon; until it is back, nothing is adjusting.
+    onExited: {
+      root.paused = true
+      restart.start()
+    }
   }
 
-  Timer { id: restartWatch; interval: 5000; onTriggered: watch.running = true }
-  Timer { interval: 60000; running: true; repeat: true; onTriggered: probe.running = true }
-  // Debounces the activating/deactivating bursts a start or stop emits.
-  Timer { id: recheck; interval: 300; onTriggered: probe.running = true }
+  Timer { id: restart; interval: 3000; onTriggered: watch.running = true }
 
   onPressed: function() { root.toggle() }
 }

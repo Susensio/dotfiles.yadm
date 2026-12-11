@@ -143,7 +143,7 @@ o.bind("SUPER + ALT + P", "Cycle power profile", "omarchy-powerprofiles-cycle")
 o.bind("SUPER + ALT + W", "Toggle wifi", 'test "$(nmcli -t -f WIFI radio)" = enabled && nmcli radio wifi off || nmcli radio wifi on')
 o.bind("SUPER + ALT + B", "Toggle bluetooth", "omarchy-bluetooth-power toggle")
 o.bind_toggle("SUPER + ALT + XF86MonBrightnessDown", "Toggle nightlight", "nightlight")
-o.bind("SUPER + ALT + XF86MonBrightnessUp", "Toggle auto brightness", "systemctl --user is-active --quiet wluma && systemctl --user stop wluma || systemctl --user start wluma")
+o.bind("SUPER + ALT + XF86MonBrightnessUp", "Toggle auto brightness", "wluma toggle --all || systemctl --user start wluma")
 o.bind_toggle("SUPER + ALT + I", "Toggle locking on idle", "idle")
 
 -- Cursor zoom
