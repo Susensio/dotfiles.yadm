@@ -159,6 +159,11 @@ The PR's shared `WheelScrollArea` component would be a new file under `/usr` tha
 [#12114](https://github.com/omacom/omarchy/pull/12114), [#10191](https://github.com/omacom/omarchy/pull/10191) and [#7837](https://github.com/omacom/omarchy/pull/7837) are rival fixes, so drop the step when any of them ships.
 Of those, only #14657 and #7837 keep an alias such as "Speaker" from matching the built-in sink by label.
 
+`quickshell` is built locally from [omarchy-pkgs#5098](https://github.com/omacom/omarchy-pkgs/pull/5098) (`028fadc`, pkgrel 17): its one-line `bluetooth-adapter-resync.patch` re-reads the BlueZ adapter after the `InterfacesAdded` snapshot, so the Bluetooth panel no longer latches `Powered: false` when the adapter is re-added while powering up on resume ([issue #7573](https://github.com/omacom/omarchy/issues/7573), upstream [quickshell#1156](https://github.com/quickshell-mirror/quickshell/pull/1156)); `omarchy restart shell` was the only cure.
+4.6.1 still ships the unpatched pkgrel 16 recipe, so drop the local build when pkgs ships the patch.
+Rebuild: clone omarchy-pkgs, fetch `refs/pull/5098/head`, checkout the PR commit, `makepkg` in `pkgbuilds/quickshell/` (makedepends cli11, qt6-shadertools, vulkan-headers), install the built package with `asroot pacman -U`, then `omarchy restart shell`.
+A Qt ABI update can reject the local binary (the PR author hit this under Qt 6.12), which is the rebuild trigger; pkgrel 17 over the repo's 16 keeps `pacman -Syu` from replacing it meanwhile.
+
 `bugfix/tray-drawer-close-delay.sh` applies [Omarchy PR #20441](https://github.com/omacom/omarchy/pull/20441): the tray drawer collapsed the instant the pointer left it, so a drift off the bar dropped the app icons and the widgets dragged into the `tray` section mid-reach.
 It now waits a second before collapsing, and a pointer back inside cancels the wait, as does a menu holding it open.
 The PR was still open and its CI red when the step was added, so check it before dropping the step.

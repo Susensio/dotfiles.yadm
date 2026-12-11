@@ -1,5 +1,17 @@
 # State
 
+## Bluetooth panel latching off after resume (2026-12-11, local quickshell build; resume test pending)
+
+The bar showed Bluetooth off (slashed glyph, dead switch, no discovery) while BlueZ reported `Powered: yes` and the Speaker stayed connected: Quickshell's `BluetoothAdapter.enabled` cache latched `false` from the `InterfacesAdded` snapshot taken while the adapter was re-added on resume (`PowerState: Enabling`), missed the completing `Powered=true`, and nothing ever re-reads it ([omarchy#7573](https://github.com/omacom/omarchy/issues/7573); upstream fix [quickshell#1156](https://github.com/quickshell-mirror/quickshell/pull/1156)).
+4.6.1 does not fix it — omarchy-pkgs master is still pkgrel 16 without the resync patch — so `quickshell 0.3.2.r7.g2b4501a-17` was built from [omarchy-pkgs#5098](https://github.com/omacom/omarchy-pkgs/pull/5098) (`028fadc`) and installed on `dell`; after `omarchy restart shell` the bar showed the connected state.
+The build steps, rebuild trigger and drop condition are in [`omarchy.md`](omarchy.md) (Patching Omarchy bugs); no bootstrap step rebuilds it, and neither a fresh machine nor `nuc` has it.
+
+Still open:
+- Observe the next suspend/resume with the same shell PID: icon on, panel switch checked, discovery working.
+  A regression there means the `GetAll` reply raced the transition on this controller (the delayed re-read sketched in #7573), not that the wrong patch was adopted; `omarchy restart shell` remains the stopgap.
+- Drop the local build when omarchy-pkgs ships pkgrel 17+ carrying `bluetooth-adapter-resync.patch` (check the master PKGBUILD: merged is not shipped), then reinstall the repo package to be stock again, since `-Syu` sees an official pkgrel 17 as equal to the local one.
+- Rebuild after a Qt ABI update rejects the local binary (the PR author hit this under Qt 6.12) or when the repo quickshell recipe moves past this pin: take the then-current recipe, keep the one-line patch, and follow the steps in `omarchy.md`.
+
 ## Omarchy 4.6 upgrade (2026-12-08, waiting; recheck around 2026-12-14)
 
 Staying on `4.5.0-3` and not running `omarchy update`, because 4.6.0 (2026-12-05) replaces the boot splash and login screen and drew early boot and login reports.
