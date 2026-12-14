@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# cclean: each row is a cache this machine accumulates, what its cleanup frees, and
+# the command that clears it. Nothing runs until it is selected.
+set -euo pipefail
+
+cachedir=${XDG_CACHE_HOME:-$HOME/.cache}
+yaycache=$cachedir/yay
+trash=${XDG_DATA_HOME:-$HOME/.local/share}/Trash
+
+# Gruvbox as 256-colour indexes: fzf's --ansi input parser drops 24-bit SGR, it
+# keeps the 8/256 forms, so the hex values from ~/.config/fzf/opts are matched here.
+esc=$'\033'
+fg=187 grey=245 red=167 orange=208 yellow=214 green=142
+colored=1
+[[ -n ${NO_COLOR:-} || ${1:-} == --list ]] && colored=0
+if (( colored )); then off=$'\033[0m' fgoff=$'\033[39m'; else off='' fgoff=''; fi
+sgr() { (( colored )) && printf '%s[38;5;%sm' "$esc" "$1"; }
+
+bytes() { du -sx -B1 -- "$1" 2>/dev/null | cut -f1 || true; }
+human() { [[ -n ${1:-} ]] && numfmt --to=iec --format='%.1f' "$1" || echo '-'; }
+# Bigger is redder, so the rows worth picking announce themselves.
+by_size() {
+  if (( ${1:-0} >= 1073741824 )); then echo "$red"
+  elif (( ${1:-0} >= 1073741824 / 10 )); then echo "$yellow"
+  else echo "$green"; fi
+}
+
+journal_bytes() {
+  local bytes; bytes=$(journalctl --disk-usage 2>/dev/null | grep -o '[0-9.]*[KMG]' | tail -1)
+  local n; n=$(numfmt --from=iec "${bytes:-0}" 2>/dev/null || echo 0)
+  (( n > 209715200 )) && echo $((n - 209715200)) || echo 0
+}
+
+# What paccache -rk2 would actually delete, from its own dry run.
+pacman_free() {
+  local saved; saved=$(paccache -dv -k2 2>/dev/null | sed -n 's/.*disk space saved: \([0-9.]* [A-Za-z]*\).*/\1/p' | tail -1)
+  # numfmt wants 464.29M, not "464.29 MiB".
+  saved=${saved// /}; saved=${saved/iB/}
+  numfmt --from=iec "${saved:-0}" 2>/dev/null || echo 0
+}
+
+# Orphans cost space through pacman's database, not through a directory to measure.
+orphans() { pacman -Qtdq 2>/dev/null || true; }
+orphan_bytes() {
+  local pkgs; pkgs=$(orphans); [[ -n $pkgs ]] || { echo 0; return; }
+  # shellcheck disable=SC2086
+  pacman -Qi $pkgs 2>/dev/null |
+    awk '/^Installed Size/ { m = ($5 == "GiB") ? 1073741824 : ($5 == "MiB") ? 1048576 : ($5 == "KiB") ? 1024 : 1; s += $4 * m }
+         END { printf "%.0f\n", s }'
+}
+
+declare -A action=(
+  [pacman-cache]='asroot -m "cclean: pacman cache" paccache -rk2'
+  [orphans]='pacman -Qtdq | asroot -m "cclean: orphans" pacman -Rns -'
+  [yay]="rm -rf -- $(printf '%q' "$yaycache")/*/"
+  [journal]='asroot -m "cclean: journal" journalctl --vacuum-size=200M'
+  [tmp]='asroot -m "cclean: tmpfiles" systemd-tmpfiles --clean'
+  [trash]="rm -rf -- $(printf '%q' "$trash")/{files,expunged,info} && mkdir -p -- $(printf '%q' "$trash")/{files,expunged,info}"
+)
+
+# ● needs the fingerprint dialog, ○ runs as you; the size leads because the list
+# pane is narrow once the details pane takes its half. Rows print as they are
+# measured, so the menu fills in instead of appearing after every du has finished.
+total=0 count=0
+row() { # key glyph label size
+  local key=$1 glyph=$2 label=$3 size=${4:-} mark pad
+  (( total += ${size:-0}, count += 1 ))
+  label=${label:0:32}
+  pad=$(printf '%*s' $((32 - ${#label})) '')
+  [[ $glyph == ● ]] && mark=$orange || mark=$green
+  printf '%s%s%s %s%6s%s %s%s%s%s\t%s\n' \
+    "$(sgr "$mark")" "$glyph" "$fgoff" \
+    "$(sgr "$(by_size "${size:-0}")")" "$(human "$size")" "$fgoff" \
+    "$(sgr "$fg")" "$label" "$pad" "$fgoff" "$key"
+}
+
+rows() {
+  row pacman-cache ● 'Pacman cache (keep 2 versions)' "$(pacman_free)"
+  row orphans ● "Orphan packages ($(orphans | wc -l))" "$(orphan_bytes)"
+  row yay ○ 'AUR build dirs (yay)' "$(bytes "$yaycache")"
+  row journal ● 'Journal (vacuum to 200M)' "$(journal_bytes)"
+  row tmp ● '/tmp (tmpfiles age)' "$(bytes /tmp)"
+  row trash ○ 'Trash' "$(bytes "$trash")"
+  # Only caches worth a row, and never the one the yay row already covers.
+  local dir size
+  for dir in "$cachedir"/*/; do
+    dir=${dir%/}
+    [[ $dir == "$yaycache" ]] && continue
+    size=$(bytes "$dir")
+    (( ${size:-0} >= 104857600 )) || continue
+    row "cachedir:$dir" ○ "Cache: ${dir##*/}" "$size"
+  done
+}
+
+preview() { # key -> the command, then what it would touch
+  local key=$1 cmd
+  if [[ $key == cachedir:* ]]; then
+    cmd="rm -rf -- $(printf '%q' "${key#cachedir:}")"
+    printf '%s%s%s\n\n' "$(sgr "$yellow")" "$cmd" "$off"
+    du -sh -- "${key#cachedir:}"/* 2>/dev/null | sort -h | tail -8
+    return
+  fi
+  cmd=${action[$key]}
+  printf '%s%s%s\n\n' "$(sgr "$yellow")" "$cmd" "$off"
+  case $key in
+    pacman-cache) paccache -dv -k2 2>&1 | sed -n '/Candidate packages/,$p' | tail -10 ;;
+    orphans) orphans | head -14 | sed 's/^/  /' ;;
+    yay) find "$yaycache" -mindepth 1 -maxdepth 1 -type d -printf '  %f\n' 2>/dev/null | head -10 ;;
+    journal) journalctl --disk-usage 2>/dev/null | fold -w "${FZF_PREVIEW_COLUMNS:-60}" ;;
+    tmp) du -sh /tmp/* 2>/dev/null | sort -h | tail -8 ;;
+    trash) du -sh "$trash"/* 2>/dev/null | sort -h | tail -8 ;;
+  esac
+}
+
+# The preview pane re-runs this script on every move, so it must not re-measure anything.
+# One leading space keeps the details off the divider.
+[[ ${1:-} == --preview ]] && { preview "$2" | sed 's/^/ /'; exit; }
+
+[[ ${1:-} == --list ]] && { rows; exit; }
+
+legend=$(printf '%s●%s needs root   %s○%s runs as you' \
+  "$(sgr "$orange")" "$off" "$(sgr "$green")" "$off")
+footer=$(printf ' %sesc%s quit   %sctrl-space%s mark   %senter%s run ' \
+  "$(sgr "$yellow")" "$fgoff" "$(sgr "$yellow")" "$fgoff" "$(sgr "$yellow")" "$fgoff")
+# The reclaimable total is only known once the last du returns, so the header is
+# rewritten from this file when fzf sees the input stream end.
+state=${XDG_RUNTIME_DIR:-/tmp}/cclean.$$
+mkdir -p "$state"
+trap 'rm -rf "$state"' EXIT
+printf '%s' "$legend" >"$state/header"
+
+# --no-sort keeps the arrival order stable while rows stream in.
+{ rows; printf '%s   %s≈ %s in %d rows%s' "$legend" "$(sgr "$grey")" "$(human "$total")" "$count" "$off" \
+    >"$state/header"; } |
+  fzf --ansi --multi --no-sort --delimiter='\t' --with-nth=1 \
+    --header "$legend" --header-first --header-border=none \
+    --list-border=none --input-border=none --footer-border=none \
+    --border-label=' cclean ' --border-label-pos=3 --footer "$footer" \
+    --prompt='cclean> ' --pointer='▸' --marker='✔' --no-separator --info='inline-right' --no-scrollbar \
+    --preview-label=' details ' \
+    --preview-window='right,45%,nowrap,noinfo,border-line' \
+    --bind "load:transform-header:cat $state/header" \
+    --preview "$(printf '%q' "$0") --preview {2}" >"$state/selected" || true
+[[ -s $state/selected ]] || exit 0
+
+while IFS=$'\t' read -r _ key; do
+  [[ -n $key ]] || continue
+  if [[ $key == cachedir:* ]]; then
+    cmd="rm -rf -- $(printf '%q' "${key#cachedir:}")"
+  else
+    cmd=${action[$key]}
+  fi
+  printf '\n\033[1m%s\033[0m\n' "$cmd"
+  bash -c "$cmd"
+done <"$state/selected"
