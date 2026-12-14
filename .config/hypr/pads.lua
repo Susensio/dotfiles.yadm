@@ -20,12 +20,17 @@ local PADS = {
   { name = "whatsapp", key = "M", label = "WhatsApp pad",
     class = "zapfast", seed = "zapfast" },
 
-  -- Same letter as WhatsApp, one modifier up: the two messengers pair.
-  { name = "telegram", key = "M", alt = true, label = "Telegram pad",
+  -- Same letter as WhatsApp, one modifier up: the two messengers pair. The
+  -- primary's bind hides Telegram instead of opening WhatsApp over it.
+  { name = "telegram", key = "M", alt = true, pair = "whatsapp", label = "Telegram pad",
     class = "org.telegram.desktop", seed = "Telegram" },
 
   { name = "spotify", key = "XF86AudioPlay", label = "Spotify pad",
     class = "spotifast", seed = "spotifast" },
+
+  { name = "supersonic", key = "XF86AudioPlay", alt = true, pair = "spotify",
+    label = "Supersonic pad", class = "io.github.supersonic-app.supersonic",
+    seed = "supersonic-desktop" },
 
   -- No class: an agent opened from the menu stays where it was opened, and only
   -- this seed lands here, because the toggle has already focused the pad.
@@ -33,11 +38,31 @@ local PADS = {
     seed = "sh -c 'cd ~/.config && exec omarchy-agent --pick'" },
 }
 
+-- An alt pad names its primary in `pair`; the primary's toggle then hides
+-- the alt when it is the showing special workspace, else toggles itself.
+local partners = {}
+for _, pad in ipairs(PADS) do
+  if pad.pair then partners[pad.pair] = pad.name end
+end
+
 for _, pad in ipairs(PADS) do
   local workspace = "special:" .. pad.name
 
-  o.bind((pad.alt and "SUPER + ALT + " or "SUPER + ") .. pad.key, pad.label,
-    hl.dsp.workspace.toggle_special(pad.name))
+  local function toggle()
+    local alt = partners[pad.name]
+    -- get_active_workspace() stays on the regular workspace under a special,
+    -- so ask each monitor which special it is showing.
+    local showing_alt = false
+    if alt then
+      for _, monitor in ipairs(hl.get_monitors()) do
+        local special = monitor.active_special_workspace
+        if special and special.name == "special:" .. alt then showing_alt = true end
+      end
+    end
+    hl.dispatch(hl.dsp.workspace.toggle_special(showing_alt and alt or pad.name))
+  end
+
+  o.bind((pad.alt and "SUPER + ALT + " or "SUPER + ") .. pad.key, pad.label, toggle)
 
   if pad.move then
     o.bind("SUPER + SHIFT + " .. pad.key, "Send window to " .. pad.label,

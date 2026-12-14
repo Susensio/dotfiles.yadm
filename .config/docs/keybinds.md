@@ -49,7 +49,8 @@ tmux and herdr guard their pane focus at edges (tmux with `pane_at_*` conditions
 
 ## Pads
 
-Named special workspaces declared in `hypr/pads.lua`, one chord each: `` ` `` is a terminal (Shift sends the focused window there), `a` is the agent pad, `XF86AudioPlay` is Spotifast, and `m` is WhatsApp on Super and Telegram on Super + Alt, the same letter one modifier up.
+Named special workspaces declared in `hypr/pads.lua`, one chord each: `` ` `` is a terminal (Shift sends the focused window there), `a` is the agent pad, `XF86AudioPlay` is Spotifast with Supersonic on Super + Alt, and `m` is WhatsApp with Telegram on Super + Alt, the same key one modifier up.
+Paired pads share their primary's toggle: when the alt pad is the showing special workspace, the primary's bind hides it instead of opening the primary over it; the alt's own bind always toggles the alt.
 The terminal pad replaces Omarchy's Quake console, which stays loaded but unbound.
 A pad that names a window class pulls that app in wherever it was launched; the agent pad names none, so it fills only when opened first, which is what lets the menu open an agent anywhere.
 Every special workspace shares one shape, set by a single `s[true]` gap rule at the top of that file.

@@ -243,7 +243,7 @@ Remove the workaround when Chromium exposes popup identity before mapping, for e
 ## AUR packages
 
 `[bootstrap.packages]` has two Arch prefixes, and neither stands in for the other: `pacman:<pkg>` is a sync-repo package, checked with `pacman -Q`, and `aur:<pkg>` is an AUR one, checked with `pacman -Qm` and built by `yay -S --aur --noconfirm` (`paru` when yay is absent).
-`zapfast-bin` and `wluma` are `aur:` entries in `mise/conf.d/omarchy.toml##distro.omarchy`, shipped like any other package ([ADR-0102](adr/0102-aur-packages-mise-backend.md)).
+AUR packages are `aur:` entries in `mise/conf.d/omarchy.toml##distro.omarchy`, shipped like any other package ([ADR-0102](adr/0102-aur-packages-mise-backend.md)).
 The backend supports no pins and no `state = "absent"`, and mise never removes an AUR package, so a removal is `pacman -R` by hand; `--noconfirm` means the PKGBUILD is never shown, so review a new or upgraded AUR package yourself.
 `yay` and `base-devel` are the operator's: mise installs neither, and `bootstrap.d/00_dependencies.sh` fails the run when a config declares `aur:` and one is missing.
 When a sync repo ships the same name, the `aur:` entry reports it missing and `apply` replaces the repo build with the AUR one.
