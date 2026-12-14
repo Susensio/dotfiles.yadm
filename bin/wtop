@@ -1,0 +1,711 @@
+#!/usr/bin/env python3
+"""Live Hyprland window monitor.
+
+Each row is a window with the live CPU% and RAM of its whole process tree.
+The list refreshes once a second; Enter closes the selected window.
+
+Keys: Enter close · ^s sort · ^f freeze · ^p preview · Esc quit
+Set WTOP_INTERVAL to change the refresh interval in seconds.
+"""
+
+from __future__ import annotations
+
+import argparse
+import http.client
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import NamedTuple
+
+CORES = os.cpu_count() or 1
+CLK_TCK = os.sysconf("SC_CLK_TCK")
+PAGE_SIZE = os.sysconf("SC_PAGE_SIZE")
+TICK = max(0.2, float(os.environ.get("WTOP_INTERVAL", "1")))
+SORTS = ("cpu", "mem", "workspace")
+ADDRESS = re.compile(r"^0x[0-9a-fA-F]+$")
+SGR = re.compile(r"\033\[[0-9;]*m")
+
+
+# Gruvbox as 256-colour indexes, the same palette as ~/.config/fzf/opts: fzf's
+# --ansi parser keeps 8/256-colour SGR but drops 24-bit ones.
+def sgr(code: int) -> str:
+    return f"\033[38;5;{code}m"
+
+
+FG, GREY, RED, ORANGE, YELLOW, GREEN, AQUA, BLUE, PURPLE = (
+    187,
+    245,
+    167,
+    208,
+    214,
+    142,
+    108,
+    109,
+    175,
+)
+DIM, OFF, FGOFF = "\033[2m", "\033[0m", "\033[39m"
+HINT = " ␛ quit  ↵ close  ^s sort  ^f freeze  ^p preview "
+PREVIEW_LINES = 16
+
+CPU_W, MEM_W, WS_W, CLS_W = 6, 5, 10, 14
+TITLE_MIN, TITLE_MAX = 14, 80
+
+# Each row is one tab-separated field with the rendered line, then the window
+# address: the address stays out of the view but the bindings need it.
+VIEW = "{1}"
+
+
+class Layout(NamedTuple):
+    title: int
+    klass: bool
+    workspace: bool
+
+
+@dataclass(slots=True)
+class Proc:
+    ppid: int
+    rss: int
+    ticks: int
+    started: float
+    comm: str
+
+
+def clean(text: str) -> str:
+    return " ".join(str(text).split())
+
+
+def human(bytes_: int) -> str:
+    if bytes_ >= 1 << 30:
+        return f"{bytes_ / (1 << 30):.1f}G"
+    if bytes_ >= 1 << 20:
+        return f"{bytes_ / (1 << 20):.0f}M"
+    return f"{bytes_ / 1024:.0f}K"
+
+
+def duration(seconds: float) -> str:
+    minutes, seconds = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return (
+        f"{hours}:{minutes:02d}:{seconds:02d}" if hours else f"{minutes}:{seconds:02d}"
+    )
+
+
+def write_atomic(path: Path, text: str) -> None:
+    tmp = path.with_suffix(".new")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+def read_state(path: Path, default: str = "") -> str:
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return default
+
+
+def snapshot() -> dict[int, Proc]:
+    procs: dict[int, Proc] = {}
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/stat", "rb") as handle:
+                stat = handle.read()
+        except OSError:
+            continue
+        head, _, tail = stat.rpartition(b")")
+        fields = tail.split()
+        if len(fields) < 22:
+            continue
+        procs[int(entry)] = Proc(
+            ppid=int(fields[1]),
+            rss=int(fields[21]) * PAGE_SIZE,
+            ticks=int(fields[11]) + int(fields[12]),
+            started=int(fields[19]) / CLK_TCK,
+            comm=head.partition(b"(")[2].decode("utf-8", "replace"),
+        )
+    return procs
+
+
+def clients() -> list[dict]:
+    result = subprocess.run(
+        ["hyprctl", "clients", "-j"],
+        check=False,
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(clean(result.stderr) or "hyprctl clients failed")
+    return json.loads(result.stdout or "[]")
+
+
+def uptime() -> float:
+    return float(Path("/proc/uptime").read_text().split()[0])
+
+
+def cpu_style(percent: float) -> str:
+    if percent >= 50:
+        return sgr(RED)
+    if percent >= 10:
+        return sgr(YELLOW)
+    if percent >= 0.05:
+        return sgr(GREEN)
+    return sgr(GREY)
+
+
+def pad(text: str, width: int) -> str:
+    """Right-pad a coloured label, counting only its visible characters."""
+    return text + " " * max(0, width - len(SGR.sub("", text)))
+
+
+def mem_style(bytes_: int) -> str:
+    if bytes_ >= 1 << 30:
+        return sgr(RED)
+    if bytes_ >= 1 << 27:
+        return sgr(PURPLE)
+    if bytes_ >= 1 << 26:
+        return sgr(YELLOW)
+    return sgr(GREEN)
+
+
+def workspace_key(name: str) -> tuple:
+    return (0, int(name), "") if name.isdigit() else (1, 0, name)
+
+
+def sort_key(row: dict, mode: str) -> tuple:
+    if mode == "cpu":
+        return (-row["cpu"], -row["rss"])
+    if mode == "mem":
+        return (-row["rss"], -row["cpu"])
+    return (row["ws_key"], row["cls"].lower(), row["title"].lower(), row["pid"])
+
+
+class Sampler:
+    """Per-tick process snapshot and per-pid CPU deltas."""
+
+    def __init__(self) -> None:
+        self.procs: dict[int, Proc] = {}
+        self.children: dict[int, list[int]] = {}
+        self.delta: dict[int, int] = {}
+        self.previous: dict[int, int] = {}
+        self.elapsed = 0.0
+        self.at = time.monotonic()
+
+    def tick(self) -> None:
+        procs = snapshot()
+        now = time.monotonic()
+        self.elapsed = now - self.at
+        self.at = now
+        children: dict[int, list[int]] = {}
+        for pid, proc in procs.items():
+            children.setdefault(proc.ppid, []).append(pid)
+        self.procs, self.children = procs, children
+        self.delta = {
+            pid: max(0, proc.ticks - self.previous[pid])
+            for pid, proc in procs.items()
+            if pid in self.previous
+        }
+        self.previous = {pid: proc.ticks for pid, proc in procs.items()}
+
+    def tree(self, root: int) -> list[int]:
+        found, stack, seen = [], [root], set()
+        while stack:
+            pid = stack.pop()
+            if pid in seen or pid not in self.procs:
+                continue
+            seen.add(pid)
+            found.append(pid)
+            stack.extend(self.children.get(pid, ()))
+        return found
+
+    def cpu(self, pids: list[int]) -> float:
+        if not self.elapsed:
+            return 0.0
+        ticks = sum(self.delta.get(pid, 0) for pid in pids)
+        return ticks / CLK_TCK / self.elapsed * 100 / CORES
+
+    def rss(self, pids: list[int]) -> int:
+        return sum(self.procs[pid].rss for pid in pids)
+
+
+def preview(row: dict, state: Sampler, shared: int) -> str:
+    # Leading space on every line: the pane abuts the list divider.
+    pids = state.tree(row["pid"])
+    root = state.procs.get(row["pid"])
+    ticks = sum(state.procs[pid].ticks for pid in pids)
+    age = uptime() - root.started if root else 0.0
+    lines = [
+        f"{sgr(PURPLE)}{row['cls']}{FGOFF}",
+        f"{sgr(FG)}{row['title']}{FGOFF}",
+        f"ws {row['ws']} · pid {row['pid']}",
+        f"cpu {state.cpu(pids):.1f}% of {CORES} cores · mem {human(state.rss(pids))}",
+        f"{len(pids)} procs · up {duration(age)}",
+        f"{duration(ticks / CLK_TCK)} cpu time in the tree",
+    ]
+    if shared > 1:
+        lines.append(f"{sgr(GREY)}{shared} windows share this process{FGOFF}")
+    lines = [" " + line for line in lines]
+    lines += ["", f" {sgr(GREY)}{'PID':>7} {'CPU%':>5} {'MEM':>5}  COMMAND{FGOFF}"]
+    shown = 0
+    if root:
+        cpu = state.cpu([row["pid"]])
+        lines.append(
+            f" {row['pid']:>7} "
+            f"{cpu_style(cpu)}{cpu:>5.1f}{FGOFF} "
+            f"{mem_style(root.rss)}{human(root.rss):>5}{FGOFF}  "
+            f"{sgr(FG)}{root.comm[:16]}{FGOFF}"
+        )
+        shown = 1
+
+    def walk(pid: int, depth: int) -> None:
+        nonlocal shown
+        kids = sorted(
+            state.children.get(pid, ()),
+            key=lambda kid: (state.cpu([kid]), state.procs[kid].rss),
+            reverse=True,
+        )
+        for kid in kids:
+            if shown >= PREVIEW_LINES:
+                return
+            proc = state.procs[kid]
+            indent = "  " * min(depth, 2)
+            kcpu = state.cpu([kid])
+            lines.append(
+                f" {kid:>7} "
+                f"{cpu_style(kcpu)}{kcpu:>5.1f}{FGOFF} "
+                f"{mem_style(proc.rss)}{human(proc.rss):>5}{FGOFF}  "
+                f"{indent}{proc.comm[:16]}"
+            )
+            shown += 1
+            walk(kid, depth + 1)
+
+    walk(row["pid"], 0)
+    if len(pids) > shown:
+        lines.append(f" {'':>7} {'':>5} {'':>5}  … {len(pids) - shown} more")
+    return "\n".join(lines) + "\n"
+
+
+def format_row(row: dict, repeated: bool, layout: Layout) -> str:
+    # Windows that share one process show the same figures: dim the repeats so a
+    # group reads as one process, not as several rows of the same number.
+    dim = DIM if repeated else ""
+    title = f"{row['title'][: layout.title]:<{layout.title}}"
+    parts = [
+        f"{sgr(FG)}{title}{FGOFF}",
+        f"{sgr(PURPLE)}{row['cls'][:CLS_W]:<{CLS_W}}{FGOFF}",
+    ]
+    if layout.workspace:
+        parts.append(f"{sgr(BLUE)}{row['ws'][:WS_W]:<{WS_W}}{FGOFF}")
+    if repeated:
+        cpu = dim + f"{row['cpu']:>{CPU_W - 1}.1f}%{OFF}"
+        mem = dim + f"{human(row['rss']):>{MEM_W}}{OFF}"
+    else:
+        cpu = f"{cpu_style(row['cpu'])}{row['cpu']:>{CPU_W - 1}.1f}%{FGOFF}"
+        mem = f"{mem_style(row['rss'])}{human(row['rss']):>{MEM_W}}{FGOFF}"
+    parts += [cpu, mem, dim + (f"×{row['shared']}" if row["shared"] > 1 else "") + OFF]
+    if row.get("closing"):
+        parts.append(f"{sgr(RED)}· closing{FGOFF}")
+    return f"{' '.join(parts)}\t{row['addr']}"
+
+
+class Monitor:
+    """Writes the fzf list and per-window previews, one frame per tick."""
+
+    def __init__(self, state: Path, publish: bool = True) -> None:
+        self.state = state
+        self.publish = publish
+        self.list_file = state / "list"
+        self.pv_dir = state / "pv"
+        self.sampler = Sampler()
+        self.order: list[str] = []
+        self.rows: dict[str, dict] = {}
+        self.posted: frozenset | None = None
+        self.posted_status: tuple | None = None
+        self.error = ""
+
+    def tick(self) -> None:
+        frozen = (self.state / "frozen").exists()
+        mode = read_state(self.state / "mode", "cpu")
+        if mode not in SORTS:
+            mode = "cpu"
+        layout = self.layout()
+        self.sampler.tick()
+        try:
+            windows = clients()
+            self.error = ""
+        except (RuntimeError, json.JSONDecodeError) as error:
+            windows, self.error = [], str(error)
+
+        shared = Counter(int(win.get("pid") or 0) for win in windows)
+        rows: dict[str, dict] = {}
+        for win in windows:
+            pid = int(win.get("pid") or 0)
+            if pid <= 0:
+                continue
+            workspace = clean((win.get("workspace") or {}).get("name", "?"))
+            row = {
+                "addr": win.get("address", ""),
+                "pid": pid,
+                "ws": workspace,
+                "ws_key": workspace_key(workspace),
+                "cls": clean(win.get("class", "?")),
+                "title": clean(win.get("title", "")),
+                "monitor": win.get("monitor", "?"),
+                "shared": shared[pid],
+            }
+            pids = self.sampler.tree(pid)
+            row["cpu"] = self.sampler.cpu(pids)
+            row["rss"] = self.sampler.rss(pids)
+            rows[row["addr"]] = row
+
+        self.order = [
+            row["addr"]
+            for row in sorted(rows.values(), key=lambda r: sort_key(r, mode))
+        ]
+        self.rows = rows
+
+        if not self.publish:
+            return
+        lines = [self.header(mode, layout)]
+        seen: set[int] = set()
+        for addr in self.order:
+            row = rows.get(addr)
+            if row is None:
+                continue
+            lines.append(format_row(row, row["pid"] in seen, layout))
+            seen.add(row["pid"])
+        write_atomic(self.list_file, "\n".join(lines) + "\n")
+
+        previews = {
+            addr: preview(rows[addr], self.sampler, rows[addr]["shared"])
+            for addr in rows
+        }
+        for addr, text in previews.items():
+            write_atomic(self.pv_dir / f"{addr}.txt", text)
+        for stale in self.pv_dir.iterdir():
+            if stale.stem not in previews:
+                stale.unlink(missing_ok=True)
+
+        # Numbers are held while frozen, but a vanished window still drops off
+        # the list and a sort/freeze key still flips the status line.
+        status_key = (mode, frozen, len(rows), self.error)
+        if (
+            frozen
+            and frozenset(rows) == self.posted
+            and status_key == self.posted_status
+        ):
+            return
+        self.refresh()
+        self.posted = frozenset(rows)
+        self.posted_status = status_key
+
+    def refresh(self) -> None:
+        """Post a redraw to fzf: new header status, new list, new preview."""
+        status = (
+            "sort "
+            + read_state(self.state / "mode", "cpu")
+            + " · "
+            + str(len(self.rows))
+            + " windows"
+        )
+        if (self.state / "frozen").exists():
+            status += " · ❄ frozen"
+        if self.error:
+            status += " · " + sgr(RED) + self.error + FGOFF
+        action = (
+            f"change-footer({status})"
+            f"+reload-sync(cat {shlex.quote(str(self.list_file))})+refresh-preview"
+        )
+        self.post(action)
+
+    def layout(self) -> Layout:
+        """Fit the row to the list side of the fzf window, shedding columns."""
+        try:
+            columns = int(read_state(self.state / "width", "0"))
+        except ValueError:
+            columns = 0
+        if columns <= 0:
+            return Layout(30, True, True)
+        # fzf hides the preview pane under roughly 90 columns; only budget for
+        # it where it will actually be drawn.
+        shown = (self.state / "preview").exists() and columns >= 90
+        usable = int(columns * (0.60 if shown else 1.0)) - 7
+        for klass, workspace, minimum in (
+            (True, True, 24),
+            (True, False, 22),
+            (False, False, TITLE_MIN),
+        ):
+            fixed = CPU_W + MEM_W + 3
+            fixed += (CLS_W + 1 if klass else 0) + (WS_W + 1 if workspace else 0)
+            if usable - fixed >= minimum:
+                return Layout(min(TITLE_MAX, usable - fixed), klass, workspace)
+        return Layout(TITLE_MIN, False, False)
+
+    def post(self, action: str) -> bool:
+        sock = self.state / "fzf.sock"
+        if not sock.exists():
+            return False
+        conn = UnixHTTP(sock)
+        try:
+            conn.request("POST", "/", body=action.encode())
+            conn.getresponse().read()
+            return True
+        except (OSError, ValueError, http.client.HTTPException):
+            return False
+        finally:
+            conn.close()
+
+    @staticmethod
+    def header(mode: str, layout: Layout) -> str:
+        # Reset first: rows above may have left attributes set.
+        base = OFF
+        arrow = " ▼"
+        cpu = (
+            f"{sgr(YELLOW)}CPU%{arrow}{FGOFF}"
+            if mode == "cpu"
+            else f"{sgr(GREY)}CPU%{FGOFF}"
+        )
+        mem = (
+            f"{sgr(YELLOW)}MEM{arrow}{FGOFF}"
+            if mode == "mem"
+            else f"{sgr(GREY)}MEM{FGOFF}"
+        )
+        ws = (
+            f"{sgr(YELLOW)}WS ▲{FGOFF}"
+            if mode == "workspace"
+            else f"{sgr(BLUE)}WS{FGOFF}"
+        )
+        columns = [pad(base + sgr(GREY) + "TITLE" + FGOFF, layout.title)]
+        if layout.klass:
+            columns.append(pad(base + sgr(GREY) + "CLASS" + FGOFF, CLS_W))
+        if layout.workspace:
+            columns.append(pad(ws, WS_W))
+        columns += [pad(cpu, CPU_W), pad(mem, MEM_W)]
+        return f"{' '.join(columns)}\t0x0"
+
+
+class UnixHTTP(http.client.HTTPConnection):
+    def __init__(self, path: Path) -> None:
+        super().__init__("localhost", timeout=2)
+        self.socket_path = str(path)
+
+    def connect(self) -> None:
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(self.socket_path)
+
+
+def bump(state: Path) -> None:
+    (state / "wake").touch()
+
+
+def poke(action: argparse.Namespace) -> int:
+    state = Path(os.environ.get("WTOP_STATE", ""))
+    if not os.environ.get("WTOP_STATE") or not state.is_dir():
+        sys.exit("wtop: WTOP_STATE is unset; use the keys inside wtop")
+    if action.close:
+        if not ADDRESS.match(action.close):
+            sys.exit(f"wtop: bad window address {action.close!r}")
+        subprocess.run(
+            [
+                "hyprctl",
+                "dispatch",
+                # dsp.window.* take a table; a bare selector closes the focused window
+                f'hl.dsp.window.close({{ window = "address:{action.close}" }})',
+            ],
+            check=False,
+            capture_output=True,
+            stdin=subprocess.DEVNULL,
+        )
+    if action.cycle_sort:
+        mode = read_state(state / "mode", "cpu")
+        nxt = SORTS[(SORTS.index(mode) + 1) % len(SORTS)] if mode in SORTS else SORTS[0]
+        write_atomic(state / "mode", nxt)
+    if action.toggle_freeze:
+        frozen = state / "frozen"
+        if frozen.exists():
+            frozen.unlink()
+        else:
+            frozen.touch()
+    if action.toggle_preview:
+        preview = state / "preview"
+        if preview.exists():
+            preview.unlink()
+        else:
+            preview.touch()
+    bump(state)
+    return 0
+
+
+def once() -> int:
+    state = Path(tempfile.mkdtemp(prefix="wtop-"))
+    try:
+        monitor = Monitor(state, publish=False)
+        monitor.sampler.tick()
+        time.sleep(0.3)
+        monitor.tick()
+        layout = Layout(40, True, True)
+        print(SGR.sub("", Monitor.header("cpu", layout).split("\t")[0]))
+        for addr in monitor.order:
+            row = monitor.rows[addr]
+            print(SGR.sub("", format_row(row, False, layout).split("\t")[0]))
+        if monitor.error:
+            print(f"wtop: {monitor.error}", file=sys.stderr)
+        return 1 if monitor.error else 0
+    finally:
+        shutil.rmtree(state, ignore_errors=True)
+
+
+def interactive() -> int:
+    state = Path(tempfile.mkdtemp(prefix="wtop-"))
+    (state / "pv").mkdir()
+    (state / "mode").write_text("cpu")
+    (state / "preview").touch()
+
+    monitor = Monitor(state)
+    monitor.sampler.tick()
+    time.sleep(0.3)
+    monitor.tick()
+
+    me = f"{sys.executable} {Path(__file__).resolve()}"
+    cat_preview = f"cat {shlex.quote(str(monitor.pv_dir))}/{{2}}.txt 2>/dev/null"
+    record_width = f"echo $FZF_COLUMNS > {shlex.quote(str(state / 'width'))}"
+    command = [
+        shutil.which("fzf") or "fzf",
+        "--ansi",
+        "--delimiter=\t",
+        f"--with-nth={VIEW}",
+        "--id-nth=2",
+        "--track",
+        "--header-lines=1",
+        f"--header={HINT}",
+        "--header-first",
+        "--header-border=none",
+        "--input-border=none",
+        "--list-border=none",
+        "--border-label= wtop ",
+        "--border-label-pos=3",
+        "--footer-border=none",
+        "--footer=",
+        "--pointer=▸",
+        "--marker=✔",
+        "--no-separator",
+        "--no-scrollbar",
+        "--info=inline-right",
+        "--preview-window=right,40%,nowrap,noinfo,border-line",
+        "--preview-label= details ",
+        "--layout=reverse-list",
+        f"--preview={cat_preview} || echo ' window closed'",
+        f"--bind=enter:execute-silent({me} --close {{2}})",
+        f"--bind=ctrl-s:execute-silent({me} --cycle-sort)",
+        f"--bind=ctrl-f:execute-silent({me} --toggle-freeze)",
+        f"--bind=ctrl-p:toggle-preview+execute-silent({me} --toggle-preview)",
+        (
+            f"--bind=start:execute-silent({record_width}),"
+            f"resize:execute-silent({record_width})"
+        ),
+        f"--listen={state / 'fzf.sock'}",
+        "--prompt=wtop> ",
+    ]
+    stop = threading.Event()
+
+    with open(monitor.list_file, "rb") as feed:
+        process = subprocess.Popen(
+            command,
+            stdin=feed,
+            stdout=subprocess.DEVNULL,
+            env=dict(os.environ, WTOP_STATE=str(state)),
+        )
+
+    def on_signal(signum: int, frame: object) -> None:
+        stop.set()
+        process.terminate()
+
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, on_signal)
+
+    def produce() -> None:
+        sock = state / "fzf.sock"
+        deadline = time.monotonic() + 5
+        while not sock.exists() and time.monotonic() < deadline and not stop.is_set():
+            time.sleep(0.02)
+        while not stop.is_set():
+            try:
+                monitor.tick()
+            except Exception as error:  # noqa: BLE001 — keep the monitor alive
+                monitor.error = clean(f"{type(error).__name__}: {error}")[:80]
+            deadline = time.monotonic() + TICK
+            while time.monotonic() < deadline and not stop.is_set():
+                if (state / "wake").exists():
+                    (state / "wake").unlink(missing_ok=True)
+                    break
+                time.sleep(0.05)
+
+    worker = threading.Thread(target=produce, daemon=True)
+    worker.start()
+    try:
+        process.wait()
+    finally:
+        stop.set()
+        worker.join(timeout=1)
+        if process.poll() is None:
+            process.kill()
+        shutil.rmtree(state, ignore_errors=True)
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Live Hyprland window monitor.",
+        epilog="""keys
+  Enter  close the selected window, leaving the app running
+  ^s     cycle the sort order: cpu, mem, workspace
+  ^f     freeze the numbers, press again to resume
+  ^p     show or hide the process-tree preview (hidden to start)
+  esc    quit
+
+CPU% and MEM cover the window's whole process tree. CPU% is a share of all
+cores, so 100% means every core busy. A "×N" pid marks N windows running the
+same process; the later rows repeat its figures in dim type.
+
+The arrow in the column header marks the sort. The order refreshes every tick
+and the cursor stays on the same window.""",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--once", action="store_true", help="print one table and exit")
+    parser.add_argument("--close", metavar="ADDRESS", help=argparse.SUPPRESS)
+    parser.add_argument("--cycle-sort", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--toggle-freeze", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--toggle-preview", action="store_true", help=argparse.SUPPRESS)
+    arguments = parser.parse_args()
+    if (
+        arguments.close
+        or arguments.cycle_sort
+        or arguments.toggle_freeze
+        or arguments.toggle_preview
+    ):
+        return poke(arguments)
+    if not shutil.which("hyprctl"):
+        sys.exit("wtop: hyprctl not found; is Hyprland running?")
+    if arguments.once:
+        return once()
+    if not shutil.which("fzf"):
+        sys.exit("wtop: fzf not found")
+    return interactive()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
