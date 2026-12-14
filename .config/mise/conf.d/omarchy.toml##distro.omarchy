@@ -15,6 +15,7 @@
 "pacman:pinta" = "latest"
 "pacman:resources" = "latest"
 "pacman:superwhisper-bin" = "latest"
+"pacman:telegram-desktop" = "latest"
 "pacman:cliamp" = { state = "absent" }
 "pacman:kdenlive" = { state = "absent" }
 "pacman:lazydocker" = { state = "absent" }

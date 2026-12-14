@@ -42,14 +42,14 @@ nvim exists as a fallback editor with its own leader and none of these letters; 
 | 1–9 | select window | select tab | select workspace |
 | Shift + 1–9 | – | – | move window to workspace |
 | ` | scratchpad popup | scratchpad popup | terminal pad |
-| m | man popup | man popup | WhatsApp pad |
+| m | man popup | man popup | WhatsApp pad (Super), Telegram pad (Super + Alt) |
 | n / p | next / previous session | next / previous agent | – |
 
 tmux and herdr guard their pane focus at edges (tmux with `pane_at_*` conditions); Hyprland's focus crosses monitors instead of stopping at edges.
 
 ## Pads
 
-Named special workspaces declared in `hypr/pads.lua`, one chord each: `` ` `` is a terminal (Shift sends the focused window there), `a` is the agent pad, `XF86AudioPlay` is Spotifast, and `m` is WhatsApp.
+Named special workspaces declared in `hypr/pads.lua`, one chord each: `` ` `` is a terminal (Shift sends the focused window there), `a` is the agent pad, `XF86AudioPlay` is Spotifast, and `m` is WhatsApp on Super and Telegram on Super + Alt, the same letter one modifier up.
 The terminal pad replaces Omarchy's Quake console, which stays loaded but unbound.
 A pad that names a window class pulls that app in wherever it was launched; the agent pad names none, so it fills only when opened first, which is what lets the menu open an agent anywhere.
 Every special workspace shares one shape, set by a single `s[true]` gap rule at the top of that file.

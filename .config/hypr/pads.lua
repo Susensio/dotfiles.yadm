@@ -20,6 +20,10 @@ local PADS = {
   { name = "whatsapp", key = "M", label = "WhatsApp pad",
     class = "zapfast", seed = "zapfast" },
 
+  -- Same letter as WhatsApp, one modifier up: the two messengers pair.
+  { name = "telegram", key = "M", alt = true, label = "Telegram pad",
+    class = "org.telegram.desktop", seed = "Telegram" },
+
   { name = "spotify", key = "XF86AudioPlay", label = "Spotify pad",
     class = "spotifast", seed = "spotifast" },
 
@@ -32,7 +36,8 @@ local PADS = {
 for _, pad in ipairs(PADS) do
   local workspace = "special:" .. pad.name
 
-  o.bind("SUPER + " .. pad.key, pad.label, hl.dsp.workspace.toggle_special(pad.name))
+  o.bind((pad.alt and "SUPER + ALT + " or "SUPER + ") .. pad.key, pad.label,
+    hl.dsp.workspace.toggle_special(pad.name))
 
   if pad.move then
     o.bind("SUPER + SHIFT + " .. pad.key, "Send window to " .. pad.label,

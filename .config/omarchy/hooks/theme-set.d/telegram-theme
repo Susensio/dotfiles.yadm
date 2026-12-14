@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+
+# These overrides also let the hook be tested without changing the desktop.
+theme_dir=${TELEGRAM_OMARCHY_THEME_DIR:-$HOME/.local/state/omarchy/current/theme}
+themes_dir=${TELEGRAM_THEMES_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/TelegramDesktop}
+source_file=$theme_dir/telegram.tdesktop-theme
+
+# A theme without a generated palette leaves the last accepted colors alone.
+[[ -f $source_file && ! -L $source_file ]] || exit 0
+mkdir -p -- "$themes_dir"
+# In place, not an atomic rename: Telegram watches this path with
+# QFileSystemWatcher, and a replaced inode drops the watch after one switch.
+cp -- "$source_file" "$themes_dir/omarchy.tdesktop-theme"
+chmod 644 "$themes_dir/omarchy.tdesktop-theme"
