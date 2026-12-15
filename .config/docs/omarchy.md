@@ -271,3 +271,8 @@ The bar shows a wluma toggle as an indicator, `omarchy/indicators/Wluma.qml`: it
 It pauses rather than stops the unit because a stop shortly after a start hangs for seconds (5.0.4 logged a panic on one), and a paused wluma neither adjusts nor learns; the indicator follows `wluma watch --json`.
 The stock indicators widget loads `../indicators/<id>.qml` from its own package, so `omarchy/shell.json` lists all seven stock indicators plus an `items` id climbing out of it with `../` to that file; this is unofficial, and an update that checks the id would drop the toggle silently (verified 2026-12-08, `omarchy 4.5.0-3`).
 Follow its decisions with `journalctl --user -fu wluma`; for per-decision output stop the unit and run `RUST_LOG=debug wluma`.
+
+## Power profiles
+
+Omarchy remembers one profile per power source under `~/.local/state/omarchy/powerprofiles/{ac,battery}` and applies it on a plug change; the battery default is `balanced` and Super + Alt + P cycles the current source's profile.
+Measurements and the battery choice are in [power.md](power.md).
