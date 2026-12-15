@@ -117,8 +117,8 @@ o.bind("SUPER + CTRL + D", "Display panel", { panel = "omarchy.monitor" })
 o.bind("SUPER + CTRL + P", "Power panel", { panel = "omarchy.power" })
 
 -- Dictation: Insert holds to record, Shift + Insert toggles a latched session;
--- Alt adds the same keys in Spanish. Each start sets the language first, so it
--- stays on the last one used until the next start. The hold labels are
+-- Alt adds the same keys in Spanish (keyd also sends AltGr + Insert as Alt + Insert).
+-- Each start sets the language first, so it stays on the last one used until the next start. The hold labels are
 -- Omarchy's stock strings; Superwhisper matches them to report the hold.
 local function dictate(lang, action)
   return "superwhisper general set language '\"" .. lang .. "\"' >/dev/null; omarchy-dictation " .. action
