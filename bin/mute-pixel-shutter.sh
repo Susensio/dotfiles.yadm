@@ -1,0 +1,1 @@
+pixel-mute-shutter

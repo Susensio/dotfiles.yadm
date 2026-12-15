@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Mute the Japanese Pixel 8 shutter: ensure Shizuku (USB starter), grants, then mute audio group 7.
+# Usage: pixel-mute-shutter [--unmute] [ip[:port]] (mute-pixel-shutter.sh is a symlink to this file)
+set -u
+
+ACTION=MUTE
+[[ "${1:-}" == "--unmute" ]] && ACTION=UNMUTE
+IP="${2:-${1:-}}"
+[[ "$IP" == "--unmute" ]] && IP=""
+IP="${IP%%:*}"
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+have_device() { adb devices | awk 'NR>1 && $2=="device"{found=1} END{exit !found}'; }
+
+if ! have_device; then
+  echo "No adb device over USB, trying Wi-Fi discovery..."
+  PORT=$(adb mdns services 2>/dev/null | awk '/_adb-tls-connect/{gsub(/.*:/,"",$NF); print $NF; exit}')
+  [[ -n "${PORT:-}" && -n "$IP" ]] && adb connect "$IP:$PORT" >/dev/null 2>&1
+  sleep 1
+fi
+have_device || fail "phone not reachable (plug in USB or tap 'Allow USB debugging' on the phone)"
+
+# Already silent with the server up: nothing to do.
+if adb shell pidof shizuku_server >/dev/null 2>&1; then
+  PRE=$(adb shell dumpsys audio 2>/dev/null | sed -n '/VOLUME GROUP AUDIO_STREAM_ENFORCED_AUDIBLE:/,/Streams:/p' | awk '/Muted:/{print $2; exit}')
+  if [[ "$PRE" == "$([[ $ACTION == MUTE ]] && echo true || echo false)" ]]; then
+    echo "Already in desired state (Muted=$PRE), skipping."
+    exit 0
+  fi
+fi
+
+# Start Shizuku server if it is not running (same starter the PC method uses).
+if ! adb shell pidof shizuku_server >/dev/null 2>&1; then
+  echo "Starting Shizuku server..."
+  APK=$(adb shell pm path moe.shizuku.privileged.api | sed 's/^package://' | tr -d '\r')
+  [[ -n "$APK" ]] || fail "Shizuku app not installed"
+  adb shell "$(dirname "$APK")/lib/arm64/libshizuku.so" >/dev/null || fail "Shizuku starter failed"
+  sleep 2
+  adb shell pidof shizuku_server >/dev/null 2>&1 || fail "Shizuku server did not start"
+fi
+
+# Idempotent grants the phone-side automation depends on.
+adb shell pm grant net.dinglisch.android.taskerm android.permission.WRITE_SECURE_SETTINGS 2>/dev/null
+adb shell pm grant moe.shizuku.privileged.api android.permission.WRITE_SECURE_SETTINGS 2>/dev/null
+adb shell settings put global adb_wifi_enabled 1
+
+adb shell "cmd audio adj-group-volume 7 $ACTION" >/dev/null || fail "audio group command failed"
+sleep 1
+STATE=$(adb shell dumpsys audio 2>/dev/null | sed -n '/VOLUME GROUP AUDIO_STREAM_ENFORCED_AUDIBLE:/,/Streams:/p' | awk '/Muted:/{print $2; exit}')
+echo "Camera shutter group 7: Muted=$STATE (wanted ACTION=$ACTION)"
+[[ "$STATE" == "$([[ $ACTION == MUTE ]] && echo true || echo false)" ]] || fail "state did not converge"
+echo "Done."
