@@ -12,12 +12,12 @@ Still open:
 - Drop the local build when omarchy-pkgs ships pkgrel 17+ carrying `bluetooth-adapter-resync.patch` (check the master PKGBUILD: merged is not shipped), then reinstall the repo package to be stock again, since `-Syu` sees an official pkgrel 17 as equal to the local one.
 - Rebuild when a Qt ABI update rejects the local binary or the repo recipe moves past this pin, following `omarchy.md`.
 
-## Omarchy 4.6 upgrade (2026-12-08, waiting; recheck around 2026-12-14)
+## Omarchy 4.6 upgrade (2026-12-08, waiting; rechecked 2026-12-15)
 
 Staying on `4.5.0-3` and not running `omarchy update`, because 4.6.0 (2026-12-05) replaces the boot splash and login screen and drew early boot and login reports.
 
 Recheck:
-- Any release after v4.6.0, and the autologin keyring bugs [#22063](https://github.com/omacom/omarchy/issues/22063) and [#22037](https://github.com/omacom/omarchy/issues/22037).
+- v4.6.1 exists (tagged 2026-12-09) but `pacman -Si omarchy` still offers 4.5.0-3 (2026-12-15). Recheck for the package, a v4.6.2, and the autologin keyring bugs [#22063](https://github.com/omacom/omarchy/issues/22063) and [#22037](https://github.com/omacom/omarchy/issues/22037).
 - Re-run the bugfix patch dry-run against the target tag (`~/Projects/omarchy` has `v4.6.0`).
 
 Before updating:
