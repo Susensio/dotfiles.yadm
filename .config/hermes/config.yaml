@@ -132,7 +132,7 @@ updates:
   pre_update_backup: false
   backup_keep: 5
   non_interactive_local_changes: stash
-_config_version: 57
+_config_version: 60
 plugins:
   enabled:
     - google
@@ -145,3 +145,5 @@ _default_plugins_installed:
   - hermes-mobile-app-connector
   - qqbot
   - weixin
+voice:
+  voice_chat_mode: chained
