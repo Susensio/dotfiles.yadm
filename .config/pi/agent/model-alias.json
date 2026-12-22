@@ -1,5 +1,5 @@
 {
-  "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one paid Go rung per tier (ADR-0125). No prices, caps or scores here — `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-12-06: Artificial Analysis Intelligence Index v5.0.2. Quota 402/429 is not unavailability (ADR-0131); an unscored free model may hold a tier's last rung and nothing else, for pool independence with no capability claim (ADR-0144). Rejected candidates live in `$bench`: why each is out and what would promote it.",
+  "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one paid Go rung per tier (ADR-0125). No prices, caps or scores here — `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-12-22: Artificial Analysis Intelligence Index v5.1. Quota 402/429 is not unavailability (ADR-0131); an unscored free model may hold a tier's last rung and nothing else, for pool independence with no capability claim (ADR-0144). Rejected candidates live in `$bench`: why each is out and what would promote it.",
   "$bench": {
     "opencode-go/muse-spark-1.3-contributor": {
       "out": "stalls mid-turn here (output stops, user says continue), so turn completion fails",
@@ -144,6 +144,70 @@
     "openai-codex/gpt-5.6-sol": {
       "out": "no comparable composite, behind the placed codex rung on the terminal columns, and refused by the same ChatGPT-account gate",
       "promote": "the account gate opens and a score or harness evidence makes it beat the placed codex rung"
+    },
+    "opencode-go/muse-ember-1.1": {
+      "out": "same line as the muse models that stall mid-turn here; the free endpoint it replaces is gone, and the paid revision could not be probed (Go quota 402)",
+      "promote": "a revision streams reliably to completion in this harness"
+    },
+    "opencode-go/beam-contributor": {
+      "out": "free and answers, but has no comparable composite or terminal components",
+      "promote": "a score or harness evidence beats the current free tail"
+    },
+    "opencode-go/subq-savant-1.4-free": {
+      "out": "free and answers with a very large context, but has no comparable composite or terminal components",
+      "promote": "a score or harness evidence beats the current free tail"
+    },
+    "opencode-go/kimi-k3.1-pro-fast": {
+      "out": "same scores as kimi-k3.1-pro at a higher drain, single-prompt-only",
+      "promote": "its drain clears the single-prompt threshold and top needs the capability"
+    },
+    "opencode-go/minimax-m4": {
+      "out": "strong composite and terminal-science score, but a single-prompt-only drain",
+      "promote": "its drain clears the single-prompt threshold and top needs the capability"
+    },
+    "opencode-go/glm-5.4": {
+      "out": "successor to the placed glm-5.3 at the same price but a small cap, so single-prompt-only",
+      "promote": "its cap rises and it beats glm-5.3"
+    },
+    "opencode-go/glm-5.3-fast": {
+      "out": "glm-5.3 at about twice the price with a small cap",
+      "promote": "its price and cap beat the base model"
+    },
+    "opencode-go/deepseek-v4.1-flash-fast": {
+      "out": "the placed leader at about twice the price with a smaller cap and no composite",
+      "promote": "it serves a latency need the leader cannot"
+    },
+    "openai-codex/gpt-6-astra": {
+      "out": "refused by the same ChatGPT-account gate (probed)",
+      "promote": "the account gate opens and it beats the placed codex rung"
+    },
+    "openai-codex/gpt-6.1-sol": {
+      "out": "refused by the same ChatGPT-account gate (probed)",
+      "promote": "the account gate opens and it beats the placed codex rung"
+    },
+    "openai-codex/gpt-6.3-astra": {
+      "out": "refused by the same ChatGPT-account gate (probed)",
+      "promote": "the account gate opens and it beats the placed codex rung"
+    },
+    "openai-codex/gpt-6-luna": {
+      "out": "answers, but weaker than the placed codex rung on composite and terminal columns",
+      "promote": "new evidence makes it beat the placed codex rung"
+    },
+    "openai-codex/gpt-5.6-luna": {
+      "out": "weaker than the placed codex rung on composite and terminal columns",
+      "promote": "new evidence makes it beat the placed codex rung"
+    },
+    "claude-bridge/claude-mythos-5-2": {
+      "out": "not available to this account: a one-token probe is refused as nonexistent or inaccessible",
+      "promote": "the account gains access and it beats the placed bridge rungs"
+    },
+    "claude-bridge/claude-fable-5": {
+      "out": "requires usage credits, like the other fable models",
+      "promote": "credits are on the account and the fable line stops sharing mid's window"
+    },
+    "claude-bridge/claude-sonnet-5": {
+      "out": "answers, but is the previous sonnet generation below the placed claude-sonnet-5-5",
+      "promote": "the placed sonnet rung disappears"
     }
   },
   "top": [
