@@ -91,6 +91,8 @@ Setup is one-time and was done from the PC over USB; day-to-day operation needs 
 - Symptom (2026-12-13): during earpiece calls the volume slider/buttons moved the AudioService index (observed live sweeps 15→1) with **no audible change**; speaker mode worked; Bluetooth was disconnected; routing verified earpiece.
 - This is not caused by the shutter work: the voice-call group was never modified, its indices move normally, and speaker volume works.
 - Fix that worked immediately: Phone app → ⋮ → Settings → Accessibility → **Hearing aids**: toggle ON, wait a few seconds, toggle OFF. This is a long-documented Pixel quirk ("stuck on LOUD"); it can recur and the same toggle fixes it mid-call.
+- Mechanism (2026-12-22, logcat over Wi-Fi adb): the switch writes `Settings.Secure hearing_aid`, but a shell `settings put secure hearing_aid` does **not** reach the audio HAL, so Tasker/Shizuku cannot replay it; the Phone app sends `HACSetting=ON/OFF` itself, the HAL logs `ASvc::Telephony: setTelecomConfig{isHacEnabled}` and `AHal::ForteMedia: OnHacStateChanged: Failed to update tuning` (outside a call). `Settings.System hearing_aid` is stale and unrelated.
+- Healthy earpiece-call baseline: every volume key press logs `DeviceHalAidl: setVoiceVolume: <0..1>` → `ASvc::Telephony: setTelecomConfig{voiceVolume}` → `AHal::ForteMedia: SetVoiceVolume`. When stuck again, capture `adb logcat -b all -v threadtime` during a call and check which of these three stops. Root cause of the stuck state is still unknown (not reproduced).
 - "Clear Calling" (same Accessibility screen) is unrelated: Google's ML background-noise suppression for the far end of calls, off by default, no effect on volume levels.
 
 ## Future option: USB ADB-host dongle (not built)
