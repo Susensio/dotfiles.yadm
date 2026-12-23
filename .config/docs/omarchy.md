@@ -149,10 +149,6 @@ The `pi-theme-agent-dir` step was dropped on 2026-11-23: the packaged `omarchy-t
 
 `bugfix/power-discharging.sh` applies [Omarchy PR #13016](https://github.com/omacom/omarchy/pull/13016): the power panel treats a battery still discharging after a plug-change settle window as draining, even when a stale USB-C source keeps UPower's global `onBattery` false.
 
-`bugfix/default-filemanager.sh` applies [Omarchy PR #10542](https://github.com/omacom/omarchy/pull/10542): **Setup → Defaults → File Manager** sets the `inode/directory` handler, and `omarchy-launch-filemanager`, which Super + E calls, opens it.
-The PR's commands live in `~/.local/bin`, and its menu hunk is rebased onto 4.0.4.
-Its picker offers only Nautilus, Dolphin, Thunar, Nemo and PCManFM, while the launcher opens any `inode/directory` handler set through `xdg-mime`.
-
 `bugfix/bluetooth-alias.sh` applies [Omarchy PR #14657](https://github.com/omacom/omarchy/pull/14657): the Bluetooth panel labels a device by its BlueZ alias before its hardware name ([issue #9603](https://github.com/omacom/omarchy/issues/9603)).
 [#12114](https://github.com/omacom/omarchy/pull/12114), [#10191](https://github.com/omacom/omarchy/pull/10191) and [#7837](https://github.com/omacom/omarchy/pull/7837) are rival fixes, so drop the step when any of them ships.
 Of those, only #14657 and #7837 keep an alias such as "Speaker" from matching the built-in sink by label.
@@ -269,3 +265,10 @@ Follow its decisions with `journalctl --user -fu wluma`; for per-decision output
 
 Omarchy remembers one profile per power source under `~/.local/state/omarchy/powerprofiles/{ac,battery}` and applies it on a plug change; the battery default is `balanced` and Super + Alt + P cycles the current source's profile.
 Measurements and the battery choice are in [power.md](power.md).
+
+## Folio, gestures and workspace animation
+
+Folio is the file manager: Omarchy's `inode/directory` default, and `SUPER + E` calls `omarchy files`.
+It replaced Flea on 2026-12-23, when the `default-filemanager` bugfix step was dropped (both packages register `org.freedesktop.FileManager1`, and dbus-broker kept whichever came first).
+Touchpad gestures live in `hypr/input.lua` with `omarchy_default_gestures = false` in `hypr/hyprland.lua`: Omarchy's set, with 3-finger up opening the Omarchy menu and down toggling the terminal pad from `hypr/pads.lua` (Omarchy's own down gesture opens its agent console, `qconsole`, which `SUPER + grave` no longer reaches here).
+`hypr/looknfeel.lua` turns workspace animation back on, a fast slide; Omarchy ships it off.

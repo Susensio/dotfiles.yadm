@@ -12,22 +12,22 @@ Still open:
 - Drop the local build when omarchy-pkgs ships pkgrel 17+ carrying `bluetooth-adapter-resync.patch` (check the master PKGBUILD: merged is not shipped), then reinstall the repo package to be stock again, since `-Syu` sees an official pkgrel 17 as equal to the local one.
 - Rebuild when a Qt ABI update rejects the local binary or the repo recipe moves past this pin, following `omarchy.md`.
 
-## Omarchy 4.6 upgrade (2026-12-23, going to 4.6.2)
+## Omarchy 4.6.2 aftercare (2026-12-23, updated, not yet rebooted)
 
-Updating to `4.6.2` (package `4.6.2-1` is in `pkgs.omarchy.org/stable`; the local sync db is stale until `omarchy update`).
-The keyring and fingerprint bugs (#22063, #22037, #22500) were ruled out for this machine.
-The dry-run of the remaining bugfix steps against `v4.6.2` applies all but `power-discharging` and `browser-critical-timeout`.
+On `4.6.2-1`; the quickshell `-17` local build is rebuilt against Qt 6.12.1 (omarchy.md, Bluetooth resync).
+The next Qt update needs another rebuild, or drop the build and take the stock package if the Bluetooth bug no longer bites.
 
-Before updating:
-- Decide the gestures: own them all in `hypr/input.lua` (up = Omarchy menu, down = `qconsole`) with `omarchy_default_gestures = false`, added right after the update.
-
-During and after:
-- Do not reboot if migration `1795834060` says a boot image was not rebuilt.
-- `power-discharging` and `browser-critical-timeout` no longer apply to 4.6.0: check whether the bugs remain, then rebase or drop.
-- Check `hypr/monitors.lua` after its rewrite; trial the new display panel with hyprmoncfg disabled (would supersede [ADR-0142](adr/0142-keep-hyprmoncfg-over-station.md)).
-- Try Folio; its Open and Save dialogs revert with `FileChooser=gtk` in `xdg-desktop-portal/hyprland-portals.conf`.
+Open:
+- Reboot, then check: greetd autologin, the disk unlock prompt, lid-on-AC suspend, hibernate (migration `1797109732` made the swapfile `noauto` plus a service), the new kernel.
+- `power-discharging` and `browser-critical-timeout` no longer apply to 4.6.2: check whether the bugs remain, then rebase or drop.
+- Trials since 2026-12-23: Folio replaces Flea (`pacman -R flea` still to run), and the monitor panel replaces hyprmoncfg (`hyprmoncfgd` disabled, the loader in `hypr/hyprland.lua` commented). A pass supersedes [ADR-0142](adr/0142-keep-hyprmoncfg-over-station.md) and drops ADR-0083's profile pinning; a fail reverses both with `systemctl --user enable --now hyprmoncfgd` and the loader line.
+  Folio's Open and Save dialogs revert with `FileChooser=gtk` in `xdg-desktop-portal/hyprland-portals.conf`.
+- The SSH `PATH` line in `/etc/security/pam_env.conf` is the pre-#20430 form, so migration `1797182527` skipped it: replace it with the 4.6.2 stock line (root edit).
+- Which pacman hook printed `error: command failed to execute correctly` during the update was never identified.
+- `omarchy/shell.json` carries uncommitted migration additions (`omarchy.mv7plus`, `dock.visibility`).
 - Automatic account rotation is gone ([#19743](https://github.com/omacom/omarchy/pull/19743)), so the agent accounts goal below shrinks to two accounts with a threshold notification.
 - Revisit [`plans/tpm2-luks.md`](plans/tpm2-luks.md): it assumes Plymouth, and TPM2+PIN unlock landed upstream after 4.6.0 ([#21887](https://github.com/omacom/omarchy/pull/21887)).
+- Look at the new boot mechanism (greetd, boot splash, bootloader) for breakage.
 
 ## Superwhisper's native dictation shortcut (2026-12-05, awaiting support)
 
@@ -122,8 +122,6 @@ Each is an ADR-0057 step under `yadm/bootstrap.d/omarchy/bugfix/`; delete it onc
 - `nightlight-schedule-refresh.sh`: [#13684](https://github.com/omacom/omarchy/pull/13684) (worktree `~/Projects/omarchy-nightlight`) re-probes hyprsunset a second past every minute, so the 07:00/20:00 switches reach the bar ([issue #8286](https://github.com/omacom/omarchy/issues/8286)); `nightlight-probe-guard.patch` drops a probe that lands while a toggle is applying.
   Observe the next scheduled switches, including one crossed while suspended.
   [hyprwm/hyprsunset#95](https://github.com/hyprwm/hyprsunset/pull/95) (per-profile `on-switch`) merged 2026-10-09, but the newest release is still v0.4.0 (2026-07-13) and the installed binary has no `on-switch` flag, so the polling stays until the first release after v0.4.0 ships (checked 2026-11-11; no later tag exists yet); `on-switch = omarchy-shell -q nightlight refresh` in `hypr/hyprsunset.conf` then replaces it.
-- `default-filemanager.sh`: applies [#10542](https://github.com/omacom/omarchy/pull/10542), a Defaults entry for the file manager; Super + E calls its `omarchy-launch-filemanager`, so revert that binding if the PR is rejected.
-  A review with three follow-up commits (launch through the desktop entry, shims for `omarchy-launch-nautilus`, leave foreign FileManager1 registrations alone) is on the PR, branch `default-filemanager-review` on the fork; refresh the step if the PR adopts them.
 
 ## pi permission reviewer
 

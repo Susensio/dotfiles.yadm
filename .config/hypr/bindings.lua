@@ -68,7 +68,7 @@ o.bind("SUPER + SHIFT + RETURN", "Tmux", "omarchy-launch-terminal tm")
 o.bind("SUPER + CTRL + RETURN", "Herdr", { omarchy = "terminal-herdr" })
 o.bind("SUPER + W", "Slim browser", { webapp = "https://www.google.com/" })
 o.bind("SUPER + SHIFT + W", "Browser", { omarchy = "browser" })
-o.bind("SUPER + E", "File manager", { omarchy = "filemanager" })
+o.bind("SUPER + E", "File manager", { omarchy = "files" })
 o.bind("SUPER + F", "Find files & folders", "omarchy-shell shell toggle jesseburlamaque.omarchy-find")
 
 -- The agent pad itself is declared in hypr/pads.lua.
