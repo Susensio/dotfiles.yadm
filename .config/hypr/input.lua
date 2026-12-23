@@ -20,13 +20,30 @@ hl.config({
 -- MX Master 3; the name comes from `hyprctl devices`.
 hl.device({ name = "logitech-mx-master-3-1", accel_profile = "flat", sensitivity = 0.8 })
 
--- Omarchy's touchpad gestures, with up and down swapped: up opens the menu and
--- down the terminal pad (hypr/pads.lua). Omarchy's own are off (omarchy_default_gestures in
+-- Omarchy's touchpad gestures, changed: three fingers swipe workspaces following
+-- the fingers (r prefix, empty ones included, as Omarchy does), down drags the
+-- terminal pad in, and up closes whichever pad is showing, else opens the
+-- Omarchy menu. Omarchy's own are off (omarchy_default_gestures in
 -- hyprland.lua); see default/hypr/gestures.lua when it changes.
-hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
-hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
-hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.dsp.global("omarchy:menu.root")) end })
+-- A short swipe is enough: Hyprland's defaults need half of 300 px, or a quick flick.
+hl.config({ gestures = {
+  workspace_swipe_use_r = true,
+  workspace_swipe_distance = 200,
+  workspace_swipe_cancel_ratio = 0.2,
+  workspace_swipe_min_speed_to_force = 10,
+} })
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.gesture({ fingers = 3, direction = "down", action = "special", workspace_name = "term" })
+hl.gesture({ fingers = 3, direction = "up", action = function()
+  for _, monitor in ipairs(hl.get_monitors()) do
+    local special = monitor.active_special_workspace
+    if special and special.name ~= "" then
+      hl.dispatch(hl.dsp.workspace.toggle_special((special.name:gsub("^special:", ""))))
+      return
+    end
+  end
+  hl.dispatch(hl.dsp.global("omarchy:menu.root"))
+end })
 hl.gesture({ fingers = 4, direction = "left", action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r-1" })) end })
 hl.gesture({ fingers = 4, direction = "right", action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r+1" })) end })
 hl.gesture({ fingers = 4, direction = "down", action = "fullscreen" })
