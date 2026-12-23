@@ -102,3 +102,6 @@ directory = "~/.local/share/herdr/worktrees"
 # Workaround: `chafa -f symbols`, or run Herdr in a Kitty-graphics terminal with `chafa -f kitty`.
 [experimental]
 pane_history = true
+
+[update]
+version_check = false
