@@ -149,18 +149,9 @@ The `pi-theme-agent-dir` step was dropped on 2026-11-23: the packaged `omarchy-t
 
 `bugfix/power-discharging.sh` applies [Omarchy PR #13016](https://github.com/omacom/omarchy/pull/13016): the power panel treats a battery still discharging after a plug-change settle window as draining, even when a stale USB-C source keeps UPower's global `onBattery` false.
 
-`bugfix/default-editor-mime.sh` applies [Omarchy PR #7446](https://github.com/omacom/omarchy/pull/7446): `omarchy-default-editor` also points the text MIME types at `omarchy-launch-editor.desktop`, so file managers open text files in the menu's editor.
-`mime.sh` sets the same handler, so the pick takes effect without re-selecting it.
-
 `bugfix/default-filemanager.sh` applies [Omarchy PR #10542](https://github.com/omacom/omarchy/pull/10542): **Setup → Defaults → File Manager** sets the `inode/directory` handler, and `omarchy-launch-filemanager`, which Super + E calls, opens it.
 The PR's commands live in `~/.local/bin`, and its menu hunk is rebased onto 4.0.4.
 Its picker offers only Nautilus, Dolphin, Thunar, Nemo and PCManFM, while the launcher opens any `inode/directory` handler set through `xdg-mime`.
-
-`bugfix/battery-warning-discharging.sh` applies [Omarchy PR #11161](https://github.com/omacom/omarchy/pull/11161): a draining battery still triggers the low-battery warning when UPower reports AC power, whether from a stale USB-C source or an underpowered charger.
-#11161 merged 2026-11-21, so the step drops at the 4.6 upgrade once the shipped file carries it (see [`STATE.md`](STATE.md)).
-
-`bugfix/wheel-scroll.sh` applies [Omarchy PR #8959](https://github.com/omacom/omarchy/pull/8959): the menus and the emoji picker are Qt Flickables with a fixed wheel step, so a touchpad crawls through long lists such as the keybindings menu ([issue #7361](https://github.com/omacom/omarchy/issues/7361)); each list scrolls an eighth of its height per wheel notch instead.
-The PR's shared `WheelScrollArea` component would be a new file under `/usr` that the menus import from the package's own module, so the step patches the same `MouseArea` into `Menu.qml` and `Emojis.qml` inline. [PR #7451](https://github.com/omacom/omarchy/pull/7451) is the competing fix, a 3x `WheelHandler` on the menu only.
 
 `bugfix/bluetooth-alias.sh` applies [Omarchy PR #14657](https://github.com/omacom/omarchy/pull/14657): the Bluetooth panel labels a device by its BlueZ alias before its hardware name ([issue #9603](https://github.com/omacom/omarchy/issues/9603)).
 [#12114](https://github.com/omacom/omarchy/pull/12114), [#10191](https://github.com/omacom/omarchy/pull/10191) and [#7837](https://github.com/omacom/omarchy/pull/7837) are rival fixes, so drop the step when any of them ships.

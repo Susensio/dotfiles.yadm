@@ -12,18 +12,14 @@ Still open:
 - Drop the local build when omarchy-pkgs ships pkgrel 17+ carrying `bluetooth-adapter-resync.patch` (check the master PKGBUILD: merged is not shipped), then reinstall the repo package to be stock again, since `-Syu` sees an official pkgrel 17 as equal to the local one.
 - Rebuild when a Qt ABI update rejects the local binary or the repo recipe moves past this pin, following `omarchy.md`.
 
-## Omarchy 4.6 upgrade (2026-12-08, waiting; rechecked 2026-12-15)
+## Omarchy 4.6 upgrade (2026-12-23, going to 4.6.2)
 
-Staying on `4.5.0-3` and not running `omarchy update`, because 4.6.0 (2026-12-05) replaces the boot splash and login screen and drew early boot and login reports.
-
-Recheck:
-- v4.6.1 exists (tagged 2026-12-09) but `pacman -Si omarchy` still offers 4.5.0-3 (2026-12-15). Recheck for the package, a v4.6.2, and the autologin keyring bugs [#22063](https://github.com/omacom/omarchy/issues/22063) and [#22037](https://github.com/omacom/omarchy/issues/22037).
-- Re-run the bugfix patch dry-run against the target tag (`~/Projects/omarchy` has `v4.6.0`).
+Updating to `4.6.2` (package `4.6.2-1` is in `pkgs.omarchy.org/stable`; the local sync db is stale until `omarchy update`).
+The keyring and fingerprint bugs (#22063, #22037, #22500) were ruled out for this machine.
+The dry-run of the remaining bugfix steps against `v4.6.2` applies all but `power-discharging` and `browser-critical-timeout`.
 
 Before updating:
-- Commit pending work (the user finishes the GTK palette first), so migration edits show in `yadm diff`.
-- Drop `wheel-scroll`'s menu patch (it still applies, beside upstream's own wheel handler; check the emoji half), `battery-warning-discharging`, `uwsm-mise-shims` and the mimeapps half of `default-editor-mime`; 4.5 still needs them until then.
-- Decide on the new default touchpad gestures (`omarchy_default_gestures = false` turns them off).
+- Decide the gestures: own them all in `hypr/input.lua` (up = Omarchy menu, down = `qconsole`) with `omarchy_default_gestures = false`, added right after the update.
 
 During and after:
 - Do not reboot if migration `1795834060` says a boot image was not rebuilt.
@@ -120,20 +116,14 @@ Setup and the standing oddities are in `docs/omarchy.md`; `~/Projects/omarchy` i
 
 Each is an ADR-0057 step under `yadm/bootstrap.d/omarchy/bugfix/`; delete it once its PR ships.
 
-- `uwsm-mise-shims.sh`: [#13364](https://github.com/omacom/omarchy/pull/13364) drops `10-omarchy`'s `mise activate bash --shims`, which put the shims ahead of `environment.d`'s `PATH`.
-  #13364 was closed 2026-11-23 as superseded by [#19891](https://github.com/omacom/omarchy/pull/19891), which replaces the line with a fork-free prepend that dedupes instead; keep the step until the packaged file carries that block (the patch then stops applying).
 - `hypr-envs-path.sh`: [#13351](https://github.com/omacom/omarchy/pull/13351) drops the `PATH` prepend from `default/hypr/envs.lua`.
 - `keybindings-menu-submaps.sh` was dropped after 4.5: with no submap bindings left (ADR-0076) it patched a menu that had nothing to group, and the patch no longer applies.
 - Observe the next suspend-then-hibernate resume (the dropped `keyboard-backlight-hibernate.sh` step's open half; the drop is recorded in [`omarchy.md`](omarchy.md)).
 - `nightlight-schedule-refresh.sh`: [#13684](https://github.com/omacom/omarchy/pull/13684) (worktree `~/Projects/omarchy-nightlight`) re-probes hyprsunset a second past every minute, so the 07:00/20:00 switches reach the bar ([issue #8286](https://github.com/omacom/omarchy/issues/8286)); `nightlight-probe-guard.patch` drops a probe that lands while a toggle is applying.
   Observe the next scheduled switches, including one crossed while suspended.
   [hyprwm/hyprsunset#95](https://github.com/hyprwm/hyprsunset/pull/95) (per-profile `on-switch`) merged 2026-10-09, but the newest release is still v0.4.0 (2026-07-13) and the installed binary has no `on-switch` flag, so the polling stays until the first release after v0.4.0 ships (checked 2026-11-11; no later tag exists yet); `on-switch = omarchy-shell -q nightlight refresh` in `hypr/hyprsunset.conf` then replaces it.
-- `default-editor-mime.sh`: applies [#7446](https://github.com/omacom/omarchy/pull/7446), so text files opened from a file manager follow the menu's editor; `mime.sh` points at its handler and keeps doing so after the step goes.
-  A review proposing the handler in the shipped `mimeapps.list` instead is on the PR, branch `default-editor-handler-review` on the fork; refresh the patch if the PR adopts it.
 - `default-filemanager.sh`: applies [#10542](https://github.com/omacom/omarchy/pull/10542), a Defaults entry for the file manager; Super + E calls its `omarchy-launch-filemanager`, so revert that binding if the PR is rejected.
   A review with three follow-up commits (launch through the desktop entry, shims for `omarchy-launch-nautilus`, leave foreign FileManager1 registrations alone) is on the PR, branch `default-filemanager-review` on the fork; refresh the step if the PR adopts them.
-- `wheel-scroll.sh`: applies [#8959](https://github.com/omacom/omarchy/pull/8959); what it does is in [`omarchy.md`](omarchy.md).
-  Applied by a terminal `yadm bootstrap` on 2026-10-05; pending `omarchy-restart-shell`, then a real touchpad check that rows still hover and click.
 
 ## pi permission reviewer
 

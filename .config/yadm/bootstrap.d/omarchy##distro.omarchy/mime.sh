@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Desktop defaults that replace Omarchy's: Gmail for mailto: instead of HEY, whose
 # launcher preinstalls.sh removes. Text files follow the menu's editor through
-# bugfix/default-editor-mime.sh.
+# Omarchy's own mimeapps.list (4.6).
 # omarchy-provision-user resets mailto to HEY, so this runs on every bootstrap.
 set -euo pipefail
 
