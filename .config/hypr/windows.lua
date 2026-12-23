@@ -7,7 +7,7 @@ o.window("chromium-popup", { float = true, center = true })
 o.window("org\\.gnome\\.Resources", { float = true, center = true, size = { 1040, 720 } })
 
 -- Chromium and its webapps scroll too fast at the raw base; 0.6 is the middle ground.
-o.window("(chromium|chrome-.*)", { scroll_touchpad = 0.6 })
+o.window("(chromium|google-chrome|chrome-.*)", { scroll_touchpad = 0.6 })
 
 -- On workspace change, return the pointer to where it was, not mid-window.
 hl.config({ cursor = { persistent_warps = true } })

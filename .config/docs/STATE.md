@@ -22,6 +22,8 @@ Open:
 - `power-discharging` and `browser-critical-timeout` no longer apply to 4.6.2: check whether the bugs remain, then rebase or drop.
 - Trials since 2026-12-23: Folio replaces Flea (`pacman -R flea` still to run), and the monitor panel replaces hyprmoncfg (`hyprmoncfgd` disabled, the loader in `hypr/hyprland.lua` commented). A pass supersedes [ADR-0142](adr/0142-keep-hyprmoncfg-over-station.md) and drops ADR-0083's profile pinning; a fail reverses both with `systemctl --user enable --now hyprmoncfgd` and the loader line.
   Folio's Open and Save dialogs revert with `FileChooser=gtk` in `xdg-desktop-portal/hyprland-portals.conf`.
+- Chrome switch (2026-12-23): bootstrap, flags, override and popup rules are ported; Chromium stays installed until Chrome passes.
+  Check a login popup still floats (rules.toml), the keep-alive `chrome.service` runs, Widevine and hardware video work; then `pacman -R chromium` and drop `chromium-flags.conf`, `~/bin/overrides/chromium` and the `chromium` entries in `wl-relabel/rules.toml`.
 - The SSH `PATH` line in `/etc/security/pam_env.conf` is the pre-#20430 form, so migration `1797182527` skipped it: replace it with the 4.6.2 stock line (root edit).
 - Which pacman hook printed `error: command failed to execute correctly` during the update was never identified.
 - `omarchy/shell.json` carries uncommitted migration additions (`omarchy.mv7plus`, `dock.visibility`).
