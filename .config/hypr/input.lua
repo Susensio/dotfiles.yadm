@@ -21,12 +21,12 @@ hl.config({
 hl.device({ name = "logitech-mx-master-3-1", accel_profile = "flat", sensitivity = 0.8 })
 
 -- Omarchy's touchpad gestures, with up and down swapped: up opens the menu and
--- down the AI console. Omarchy's own are off (omarchy_default_gestures in
+-- down the terminal pad (hypr/pads.lua). Omarchy's own are off (omarchy_default_gestures in
 -- hyprland.lua); see default/hypr/gestures.lua when it changes.
 hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
 hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
 hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.dsp.global("omarchy:menu.root")) end })
-hl.gesture({ fingers = 3, direction = "down", action = "special", workspace_name = "qconsole" })
+hl.gesture({ fingers = 3, direction = "down", action = "special", workspace_name = "term" })
 hl.gesture({ fingers = 4, direction = "left", action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r-1" })) end })
 hl.gesture({ fingers = 4, direction = "right", action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r+1" })) end })
 hl.gesture({ fingers = 4, direction = "down", action = "fullscreen" })
