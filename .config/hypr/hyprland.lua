@@ -5,6 +5,9 @@ dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/boo
 -- files it keeps (docs/adr/0055).
 omarchy_default_bindings = false
 
+-- Every gesture lives in hypr/input.lua, with Omarchy's swapped up and down.
+omarchy_default_gestures = false
+
 -- Load Omarchy defaults.
 require("default.hypr.omarchy")
 
