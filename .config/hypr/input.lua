@@ -33,8 +33,8 @@ hl.config({ gestures = {
   workspace_swipe_min_speed_to_force = 10,
 } })
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
-hl.gesture({ fingers = 3, direction = "down", action = "special", workspace_name = "term" })
-hl.gesture({ fingers = 3, direction = "up", action = "special", workspace_name = "term" })
+hl.gesture({ fingers = 3, direction = "down", action = "special", workspace_name = "term", scale = 2 })
+hl.gesture({ fingers = 3, direction = "up", action = "special", workspace_name = "term", scale = 2 })
 hl.gesture({ fingers = 4, direction = "left", action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r-1" })) end })
 hl.gesture({ fingers = 4, direction = "right", action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r+1" })) end })
 hl.gesture({ fingers = 4, direction = "down", action = "fullscreen" })
