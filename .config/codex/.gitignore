@@ -14,8 +14,12 @@
 skills/.system/
 # Linked in by the bootstrap; a symlink takes no trailing slash.
 skills/omarchy
-skills/diagnose-crash
-skills/omarchy-app
+skills/omarchy-contribute
+skills/omarchy-diagnose-crash
+skills/omarchy-make-app
+skills/omarchy-make-game
+skills/omarchy-make-plugin
+skills/omarchy-make-theme
 skills/superwhisper
 skills/cua-driver
 skills/herdr/
