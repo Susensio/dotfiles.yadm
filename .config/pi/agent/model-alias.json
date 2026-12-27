@@ -1,5 +1,5 @@
 {
-  "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one paid Go rung per tier (ADR-0125). No prices, caps or scores here — `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-12-22: Artificial Analysis Intelligence Index v5.1. Quota 402/429 is not unavailability (ADR-0131); an unscored free model may hold a tier's last rung and nothing else, for pool independence with no capability claim (ADR-0144). Rejected candidates live in `$bench`: why each is out and what would promote it.",
+  "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one paid Go rung per tier (ADR-0125) while Go is subscribed. No prices, caps or scores here — `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-12-27: Artificial Analysis Intelligence Index v5.1.1. Quota 402/429 is not unavailability (ADR-0131); an unscored free model may hold a tier's last rung and nothing else, for pool independence with no capability claim (ADR-0144). Rejected candidates live in `$bench`: why each is out and what would promote it. The OpenCode Go subscription ended 2026-12-27 (every opencode-go model, free ones included, answers 403), so no chain holds a Go rung; `opencode-go/*` bench entries apply again only after a re-subscription.",
   "$bench": {
     "opencode-go/muse-spark-1.3-contributor": {
       "out": "stalls mid-turn here (output stops, user says continue), so turn completion fails",
@@ -106,7 +106,7 @@
       "promote": "a scored revision clears the drain threshold and beats the current rung"
     },
     "claude-bridge/claude-opus-5": {
-      "out": "the previous opus generation, below the placed claude-opus-5-5 in the same pool",
+      "out": "the older opus generation, below the placed claude-opus-5-6 in the same pool",
       "promote": "the placed opus rung disappears and this one is what the bridge still sells"
     },
     "openai-codex/gpt-6.2-astra": {
@@ -206,35 +206,57 @@
       "promote": "credits are on the account and the fable line stops sharing mid's window"
     },
     "claude-bridge/claude-sonnet-5": {
-      "out": "answers, but is the previous sonnet generation below the placed claude-sonnet-5-5",
+      "out": "answers, but is an older sonnet generation below the placed claude-sonnet-5-6",
       "promote": "the placed sonnet rung disappears"
+    },
+    "claude-bridge/claude-opus-5-5": {
+      "out": "superseded by claude-opus-5-6 in the same bridge pool; only its 1M context (5-6 has 200K) would separate them",
+      "promote": "turns exceed 5-6's 200K context often enough to need a long-context fallback, or 5-6 disappears"
+    },
+    "claude-bridge/claude-sonnet-5-5": {
+      "out": "superseded by claude-sonnet-5-6 in the same bridge pool; only its 1M context (5-6 has 200K) would separate them",
+      "promote": "turns exceed 5-6's 200K context often enough to need a long-context fallback, or 5-6 disappears"
+    },
+    "claude-bridge/claude-mythos-5-1": {
+      "out": "refused: a one-token probe says the model may not exist or is inaccessible",
+      "promote": "the account gains access and it beats the placed bridge rungs"
+    },
+    "opencode-go/glm-5.3": {
+      "out": "OpenCode Go subscription ended 2026-12-27 (403 on every model, free included); was placed before",
+      "promote": "Go is re-subscribed and the pi-model-cost table still ranks it above the non-Go rungs"
+    },
+    "opencode-go/deepseek-v4.1-flash": {
+      "out": "OpenCode Go subscription ended 2026-12-27 (403 on every model, free included); was placed before",
+      "promote": "Go is re-subscribed and the pi-model-cost table still ranks it above the non-Go rungs"
+    },
+    "opencode-go/mimo-v2.6-flash": {
+      "out": "OpenCode Go subscription ended 2026-12-27 (403 on every model, free included); was placed before",
+      "promote": "Go is re-subscribed and the pi-model-cost table still ranks it above the non-Go rungs"
+    },
+    "opencode-go/iceman-contributor-free": {
+      "out": "OpenCode Go subscription ended 2026-12-27 (403 on every model, free included); was placed before",
+      "promote": "Go is re-subscribed and the pi-model-cost table still ranks it above the non-Go rungs"
     }
   },
   "top": [
-    "claude-bridge/claude-opus-5-5",
+    "claude-bridge/claude-opus-5-6",
     "google/gemini-4-hydrogen",
-    "opencode-go/glm-5.3",
     "openai-codex/gpt-5.6-terra"
   ],
   "mid": [
-    "claude-bridge/claude-sonnet-5-5",
-    "opencode-go/glm-5.3",
+    "claude-bridge/claude-sonnet-5-6",
     "google/gemini-3.8-flash",
-    "opencode-go/iceman-contributor-free"
+    "openai-codex/gpt-5.6-terra"
   ],
   "cheap": [
-    "opencode-go/deepseek-v4.1-flash",
     "claude-bridge/claude-haiku-5-5",
     "google/gemini-3.8-flash",
-    "opencode-go/iceman-contributor-free"
+    "google/gemini-3.5-flash-lite"
   ],
   "reviewer": {
     "targets": [
       "google/gemini-3.5-flash-lite",
-      "opencode-go/iceman-contributor-free",
-      "opencode-go/deepseek-v4.1-flash",
       "claude-bridge/claude-haiku-5-5",
-      "opencode-go/mimo-v2.6-flash",
       "openai-codex/codex-auto-review"
     ],
     "timeouts": {
