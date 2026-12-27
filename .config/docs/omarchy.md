@@ -184,54 +184,19 @@ Text files opened from a file manager follow the same pick through `omarchy-laun
 yadm alternates such as `##distro.omarchy` and `##distro_family.arch` read `/etc/os-release`, which says `ID=omarchy`, `ID_LIKE=arch`.
 An installed `lsb_release` takes precedence and would change what they match.
 
-## Chrome stays running
+## Chrome
 
 Chrome is the browser since 2026-12-23 (Omarchy's 4.6 offer to leave Chromium; the switch does not copy the profile, so sync restores it).
-`chrome.service`, installed by `bootstrap.d/omarchy/chrome.sh`, starts Chrome without a window at login, so a new window opens in about 0.5 s instead of a cold start, for about 0.5 GB of memory.
-Omarchy 4.6 ships its own `omarchy-browser-prewarm.service`, but it skips a browser that a PATH override stands in front of, so this unit stays; Omarchy's exits quietly.
-Chrome exits with no window open unless started with `--keep-alive-for-test`, a switch meant for its own tests; if a release drops it, the service just exits and launches go back to cold starts.
-A change to `chrome-flags.conf` applies after `systemctl --user restart chrome`, and quitting Chrome from its menu stops the service until the next login.
-The bootstrap removes the old `chromium.service` it replaces.
-
-Chrome decides at startup whether a notification server exists; started before the Omarchy shell owns `org.freedesktop.Notifications`, it draws every notification itself as a nameless, untitled window that Hyprland tiles, until the process restarts.
-The shell runs inside Hyprland's own service, so there is no unit to order after; `ExecStartPre` waits up to 30 s for the bus name and, on timeout, starts Chrome anyway with that fallback.
-(Measured on Chromium; the same engine, not re-measured on Chrome.)
-
+It runs stock: Omarchy's `omarchy-browser-prewarm.service` keeps it warm, and `bootstrap.d/omarchy/chrome.sh` only removes the keep-alive unit and launcher copy the Chromium setup left.
 `chrome-flags.conf` is tracked directly: Omarchy's stock file plus `--force-device-scale-factor=0.9`; Chromium's OAuth flags are not needed by Chrome.
-`chromium-flags.conf` stays while Chromium is installed.
-The bootstrap refreshes a user-local desktop entry from the packaged launcher, changing its `Exec` commands to `google-chrome-stable`.
+`chromium-flags.conf` and the Chromium wl-relabel override stay while Chromium is installed.
 Set **Page zoom → 125%** manually in `chrome://settings/appearance`; later zoom changes stay in the browser's profile and are not managed by bootstrap.
 
-## Chrome popup windows
-
-The workaround is contained in the commit titled `omarchy: float native chromium popups`.
-Revert that commit to remove it.
-
-`~/bin/overrides/google-chrome-stable` (and `chromium`, while installed) launches native Wayland Chrome through [wl-relabel](https://github.com/valentin-morice/wl-relabel), pinned to 0.1.1 in mise's Omarchy tools.
-The existing mise `system-install` hook links the proxy into `~/.local/bin`.
-The override uses `_super` to find the underlying browser without recursion and passes every argument through.
-It runs the browser directly outside Wayland or when the proxy is missing; proxy errors otherwise surface rather than silently restarting the browser.
-
-`wl-relabel/rules.toml` labels `chromium` and `google-chrome` windows requesting server-side decorations with a minimum width below 400 as `chromium-popup` before their first mapping commit.
-Normal windows declared a 500px minimum and popups 179px when checked with Chromium 152; Chrome 159 is unmeasured, so check that a login popup still floats.
-Undocked DevTools is claimed first and keeps its original class.
-The popup label avoids Omarchy's forced browser tiling rule, and `hypr/windows.lua` floats and centres it without overriding the browser's requested geometry.
-Title-change handlers were rejected because they briefly tiled the popup and rearranged existing windows before floating it.
-
-Both the service (`/usr/bin/env google-chrome-stable`) and the local desktop entry (`Exec=google-chrome-stable`) resolve the session PATH, whose overrides directory precedes system directories.
-Omarchy's browser and web-app launchers read the desktop entry's first executable, so it must remain `google-chrome-stable`, rather than a multiword proxy command.
-The first process for a browser profile must use the proxy; later launches reuse that process.
-Installing or bypassing the override therefore takes effect after the browser restarts, or at the next login.
-
-The proxy remains in the browser's Wayland connection for its lifetime, and a proxy failure disconnects that display connection.
-Its protocol library hides unsupported compositor protocols, and browser updates can change the classification hints, so test a newer proxy or browser version with a disposable profile before changing this workaround.
-A roughly five-second page-loading pause was reported after enabling the proxy on Chromium, but disposable-profile comparisons did not reproduce a consistent proxy-only delay and encountered network failures with both launch paths.
-The cause remains unconfirmed.
-A 1080p60 frame-pacing A/B through the proxy and direct (Chromium, CDP `getVideoPlaybackQuality` on disposable profiles, 2026-09) rendered 904 frames in each run, with 1 dropped frame through the proxy and 17 direct; this did not measure audio-video sync or establish the proxy's latency cost.
-
-[Chromium's Linux window setup](https://github.com/chromium/chromium/blob/main/chrome/browser/ui/views/frame/browser_native_widget_aura_linux.cc) exposes `browser`/`pop-up` roles for X11 but assigns ordinary browser and login popup windows the same Wayland app ID.
-No Chromium issue tracking this exact fix was found; the [related upstream browser bug](https://bugzilla.mozilla.org/show_bug.cgi?id=1864115) belongs to Firefox.
-Remove the workaround when the browser exposes popup identity before mapping, for example through [the Wayland toplevel-tag protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/main/staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml), which would let a compositor rule distinguish these windows directly.
+Login popups share the main window's Wayland app ID, so Omarchy's forced browser tiling tiles them.
+The proxy fix (wl-relabel labelling small server-side-decorated windows `chromium-popup`, floated by `hypr/windows.lua`) was tried on Chrome and dropped on 2026-12-27 to see whether tiled popups matter.
+It also made `command -v google-chrome-stable` find the wrapper, so Omarchy's installer believed Chrome was installed.
+To restore it, revert the commit titled `omarchy: run Chrome stock, drop its wl-relabel proxy`; Chromium's override (`~/bin/overrides/chromium`, `wl-relabel/rules.toml`) shows the shape, with `google-chrome` added to the rule's `app_id`.
+Remove the workaround for good when the browser exposes popup identity before mapping, for example through [the Wayland toplevel-tag protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/main/staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml).
 
 ## AUR packages
 
