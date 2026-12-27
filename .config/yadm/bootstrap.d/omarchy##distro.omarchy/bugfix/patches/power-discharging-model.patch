@@ -1,6 +1,6 @@
 --- shell/plugins/panels/power/Model.js
 +++ shell/plugins/panels/power/Model.js
-@@ -63,6 +63,19 @@
+@@ -68,6 +68,19 @@
    return Number(d.changeRate || 0) <= 0.2 || Number(d.timeToFull || 0) >= 8 * 60 * 60
  }
  
@@ -17,10 +17,10 @@
 +  return d.state === s.Discharging
 +}
 +
- function batteryIcon(device, onBattery, states) {
+ function batteryIcon(device, onBattery, states, rateFresh, limitState) {
    var d = device || {}
    if (!d.isPresent) return ""
-@@ -119,6 +132,7 @@
+@@ -231,6 +244,7 @@
      profileIcon: profileIcon,
      batteryFraction: batteryFraction,
      chargeThresholdActive: chargeThresholdActive,

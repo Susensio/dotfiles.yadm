@@ -1,7 +1,6 @@
-diff --git a/shell/plugins/panels/power/Panel.qml b/shell/plugins/panels/power/Panel.qml
---- a/shell/plugins/panels/power/Panel.qml
-+++ b/shell/plugins/panels/power/Panel.qml
-@@ -65,9 +65,11 @@ Panel {
+--- shell/plugins/panels/power/Panel.qml
++++ shell/plugins/panels/power/Panel.qml
+@@ -96,9 +96,11 @@
      var device = UPower.displayDevice
      return device && device.isPresent && device.state === UPowerDeviceState.FullyCharged && !root.chargeThresholdActive
    }
@@ -12,9 +11,9 @@ diff --git a/shell/plugins/panels/power/Panel.qml b/shell/plugins/panels/power/P
 -    return !!(device && device.isPresent && UPower.onBattery)
 +    return Model.drawingFromBattery(device, UPower.onBattery, upowerStates(), root.plugSettling)
    }
-   readonly property bool chargeThresholdActive: {
-     var device = UPower.displayDevice
-@@ -84,7 +86,7 @@ Panel {
+   // False from the moment external power arrives until the battery has had
+   // time to report a charge rate measured with it. Some batteries refresh
+@@ -129,7 +131,7 @@
  
    readonly property bool charging: {
      var d = UPower.displayDevice
@@ -23,7 +22,7 @@ diff --git a/shell/plugins/panels/power/Panel.qml b/shell/plugins/panels/power/P
    }
  
    readonly property color batteryFillColor: {
-@@ -230,6 +232,20 @@ Panel {
+@@ -409,6 +411,20 @@
  
    Timer { interval: 5000; running: root.opened; repeat: true; onTriggered: root.refresh() }
  

@@ -1,6 +1,6 @@
 --- shell/plugins/notifications/Store.js
 +++ shell/plugins/notifications/Store.js
-@@ -79,7 +79,8 @@ function applyTo(model, index, row) {
+@@ -99,7 +99,8 @@
  }
  
  // A restored row has no live sender, and its original timeout has long run
@@ -10,12 +10,12 @@
  var RESTORE_GRACE = 20000
  
  // Every field a row can have, with its default. A ListModel fixes its roles
-@@ -132,7 +133,7 @@ function restored(entry) {
-   var found = Detect.scan(row.summary, row.body)
+@@ -153,7 +154,7 @@
    row.link = found.link
    row = normalise(row)
--  row.duration = row.urgency === 2 ? 0 : RESTORE_GRACE
-+  row.duration = row.urgency === 2 && !Markup.isBrowser(row.app) ? 0 : RESTORE_GRACE
+   // A critical card, or a sticky one, still waits for whoever comes back.
+-  row.duration = row.urgency === 2 || row.sticky ? 0 : RESTORE_GRACE
++  row.duration = (row.urgency === 2 && !Markup.isBrowser(row.app)) || row.sticky ? 0 : RESTORE_GRACE
    row.restored = true
    return row
  }

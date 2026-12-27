@@ -19,7 +19,6 @@ The next Qt update needs another rebuild, or drop the build and take the stock p
 
 Open:
 - Reboot, then check: greetd autologin, the disk unlock prompt, lid-on-AC suspend, hibernate (migration `1797109732` made the swapfile `noauto` plus a service), the new kernel.
-- `power-discharging` and `browser-critical-timeout` no longer apply to 4.6.2: check whether the bugs remain, then rebase or drop.
 - Trials since 2026-12-23: Folio replaces Flea (`pacman -R flea` still to run), and the monitor panel replaces hyprmoncfg (`hyprmoncfgd` disabled, the loader in `hypr/hyprland.lua` commented). A pass supersedes [ADR-0142](adr/0142-keep-hyprmoncfg-over-station.md) and drops ADR-0083's profile pinning; a fail reverses both with `systemctl --user enable --now hyprmoncfgd` and the loader line.
   Folio's Open and Save dialogs revert with `FileChooser=gtk` in `xdg-desktop-portal/hyprland-portals.conf`.
 - Chrome switch (2026-12-23): Chrome runs stock and Chromium is removed (2026-12-27); login popups tile.

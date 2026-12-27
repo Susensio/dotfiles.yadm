@@ -1,6 +1,6 @@
 --- shell/plugins/notifications/Service.qml
 +++ shell/plugins/notifications/Service.qml
-@@ -143,9 +143,11 @@ Item {
+@@ -163,9 +163,11 @@
    readonly property int maxDuration: 30000
  
    // Critical waits for you. Everything else gets at least its urgency's
@@ -15,12 +15,12 @@
      var base = urgency === NotificationUrgency.Low ? lowDuration : normalDuration
      return Math.min(maxDuration, Math.max(base, requested > 0 ? requested : 0))
    }
-@@ -588,7 +590,7 @@ Item {
+@@ -644,7 +646,7 @@
+     // Otherwise the object is destroyed when this handler returns.
      notification.tracked = true
  
-     var row = Store.snapshot(notification, key, NotificationUrgency)
--    row.duration = durationFor(notification.urgency, row.expireTimeout)
-+    row.duration = durationFor(notification.urgency, row.expireTimeout, row.app)
+-    row.duration = row.sticky ? 0 : durationFor(notification.urgency, row.expireTimeout)
++    row.duration = row.sticky ? 0 : durationFor(notification.urgency, row.expireTimeout, row.app)
  
      var previous = refs[key]
      refs[key] = notification
