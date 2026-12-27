@@ -184,6 +184,13 @@ Text files opened from a file manager follow the same pick through `omarchy-laun
 yadm alternates such as `##distro.omarchy` and `##distro_family.arch` read `/etc/os-release`, which says `ID=omarchy`, `ID_LIKE=arch`.
 An installed `lsb_release` takes precedence and would change what they match.
 
+## Floating window titlebars
+
+Omarchy 4.6 loads the `omarchy-hyprland-titlebars` (hyprbars) plugin and tags every window, so each floating window gets a titlebar with close, tile, maximise and minimise buttons.
+The package is removed (2026-12-27); `default/hypr/workspace-modes.lua` skips the titlebars when `/usr/lib/omarchy-hyprland-titlebars/titlebars.so` is missing.
+A `hyprbars:no_bar` rule or `enabled = false` is the lighter way to turn them off, but `enabled` does not hold: Omarchy sets it true again on each load, after the user config.
+`mise/conf.d/omarchy.toml` declares it `absent`, so `mise bootstrap --only packages` removes it again if an update reinstalls it.
+
 ## Chrome
 
 Chrome is the browser since 2026-12-23 (Omarchy's 4.6 offer to leave Chromium; the switch does not copy the profile, so sync restores it).
