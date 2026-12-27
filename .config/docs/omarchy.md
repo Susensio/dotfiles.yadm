@@ -189,14 +189,14 @@ An installed `lsb_release` takes precedence and would change what they match.
 Chrome is the browser since 2026-12-23 (Omarchy's 4.6 offer to leave Chromium; the switch does not copy the profile, so sync restores it).
 It runs stock: Omarchy's `omarchy-browser-prewarm.service` keeps it warm, and `bootstrap.d/omarchy/chrome.sh` only removes the keep-alive unit and launcher copy the Chromium setup left.
 `chrome-flags.conf` is tracked directly: Omarchy's stock file plus `--force-device-scale-factor=0.9`; Chromium's OAuth flags are not needed by Chrome.
-`chromium-flags.conf` and the Chromium wl-relabel override stay while Chromium is installed.
+Chromium was removed on 2026-12-27 with its flags file, wl-relabel rules and override.
 Set **Page zoom → 125%** manually in `chrome://settings/appearance`; later zoom changes stay in the browser's profile and are not managed by bootstrap.
 
 Login popups share the main window's Wayland app ID, so Omarchy's forced browser tiling tiles them.
-The proxy fix (wl-relabel labelling small server-side-decorated windows `chromium-popup`, floated by `hypr/windows.lua`) was tried on Chrome and dropped on 2026-12-27 to see whether tiled popups matter.
+A popup-floating proxy (wl-relabel labelling small server-side-decorated windows `chromium-popup`, floated from `hypr/windows.lua`) was tried and dropped on 2026-12-27 to see whether tiled popups matter.
 It also made `command -v google-chrome-stable` find the wrapper, so Omarchy's installer believed Chrome was installed.
-To restore it, revert the commit titled `omarchy: run Chrome stock, drop its wl-relabel proxy`; Chromium's override (`~/bin/overrides/chromium`, `wl-relabel/rules.toml`) shows the shape, with `google-chrome` added to the rule's `app_id`.
-Remove the workaround for good when the browser exposes popup identity before mapping, for example through [the Wayland toplevel-tag protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/main/staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml).
+The last commit that had it is the parent of `omarchy: remove Chromium and its wl-relabel proxy`; restore from there.
+Revisit it when the browser exposes popup identity before mapping, for example through [the Wayland toplevel-tag protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/main/staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml).
 
 ## AUR packages
 
