@@ -3,7 +3,7 @@
 *.sample
 # Omarchy's logo art for its about screen and screensaver
 branding/
-# Downloaded clones, maintained by plugin lifecycle hooks (ADR-0072).
+# Downloaded clones, declared in plugins.conf (ADR-0148).
 plugins/akitaonrails.ai-usagebar/
 plugins/crmne.hyprmoncfg/
 plugins/superwhisper-panel

@@ -234,6 +234,32 @@ stock_drift() {
   done < <(cd "$reviewed" && find . -type f -printf '%P\n')
 }
 
+# plugins.conf restores the marketplace clones on a new machine; nothing else keeps it in step.
+plugin_sources() {
+  local config=$HOME/.config/omarchy dir id url declared
+  [[ -f $config/plugins.conf && -d $config/plugins ]] || return 0
+  for dir in "$config"/plugins/*/.git; do
+    [[ -e $dir ]] || continue
+    dir=${dir%/.git}
+    id=${dir##*/}
+    # A clone of our own fork is declared by its upstream (ADR-0122).
+    url=$(git -C "$dir" remote get-url upstream 2>/dev/null || git -C "$dir" remote get-url origin 2>/dev/null) || continue
+    declared=$(awk -F '\t' -v id="$id" '$1 == id { print $2 }' "$config/plugins.conf")
+    if [[ -z $declared ]]; then
+      echo "  plugin installed but not declared: $id"
+      echo "    add \"$id<TAB>$url\" to omarchy/plugins.conf and \"plugins/$id/\" to omarchy/.gitignore, or omarchy plugin remove $id"
+    elif [[ $declared != "$url" ]]; then
+      echo "  plugin source differs from omarchy/plugins.conf: $id"
+      echo "    installed $url, declared $declared"
+    fi
+  done
+  while IFS=$'\t' read -r id url; do
+    [[ -z $id || $id == '#'* || -e $config/plugins/$id ]] && continue
+    echo "  plugin declared but not installed: $id"
+    echo "    omarchy plugin add $url, or drop its lines from omarchy/plugins.conf and omarchy/.gitignore"
+  done <"$config/plugins.conf"
+}
+
 local_drift() {
   yadm status --porcelain --untracked-files=no | cut -c4- | sed 's|^|  uncommitted: ~/|'
   if (($(yadm rev-list --count '@{upstream}..HEAD' 2>/dev/null || echo 0) > 0)); then
@@ -241,6 +267,7 @@ local_drift() {
     echo "    yadm log @{upstream}..HEAD"
   fi
   plugin_forks
+  plugin_sources
   stock_drift
   provider_keys
   permission_drift

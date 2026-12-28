@@ -1,6 +1,6 @@
 # ADR-0072: Record marketplace Omarchy plugin sources at lifecycle events instead of tracking their clones
 
-Status: Accepted
+Status: Superseded by [ADR-0148](0148-omarchy-plugin-list-by-comparison.md)
 Date: 2026-09-29
 
 ## Context
