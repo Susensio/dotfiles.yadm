@@ -16,8 +16,11 @@ for _, module in ipairs({
   package.loaded["default.hypr." .. module] = true
 end
 
--- Load Omarchy defaults.
+-- Load Omarchy defaults. Its envs.lua puts its own bin first on PATH, hiding
+-- ~/bin/overrides, so the session's PATH goes back after (omacom/omarchy#13351).
+local session_path = os.getenv("PATH"):gsub("/usr/share/omarchy/bin:", "")
 require("default.hypr.omarchy")
+hl.env("PATH", session_path)
 
 require("hypr.monitors")
 require("hypr.input")

@@ -25,3 +25,7 @@ Do not move that `.mise.toml` to `~/Projects`.
 The wrapper leaves launches from an existing project in that project.
 User files under `~/Work` prevent cleanup, and rerunning Omarchy's user provisioning can recreate the installer state until the dotfiles bootstrap runs again.
 Omarchy's default Bash `try` setup still names `~/Work/tries`; adopting `try` in Fish will need an explicit `~/Projects/tries` path.
+
+## Corrections
+
+2026-12-28: the wrapper lost its own `--claude`; Omarchy's launcher gained `--agent claude`, which passes through it and handles agent accounts.

@@ -89,7 +89,8 @@ Verified 2026-09-30 with a `Component.onCompleted` marker in a plugin's bar widg
 ## Overriding Omarchy commands
 
 Omarchy's `default/hypr/envs.lua` puts `/usr/share/omarchy/bin` first on `PATH` for everything Hyprland starts, and its `autostart.lua` imports that into the user manager, so a wrapper in `~/bin/overrides` would never be reached in the session.
-`bootstrap.d/omarchy/bugfix/hypr-envs-path.sh` patches the prepend out until the upstream fix ships ([ADR-0057](adr/0057-omarchy-bugfix-patch-steps.md)); a relogin applies it.
+`hypr/hyprland.lua` therefore puts the session's own `PATH` back after loading Omarchy's defaults; drop those lines once [#13351](https://github.com/omacom/omarchy/pull/13351) ships.
+`bin/overrides/omarchy-agent` starts an agent opened from `$HOME` in the focused terminal's directory, else `~/Projects`, where Omarchy uses `~/Work` ([ADR-0053](adr/0053-projects-for-omarchy-agents.md)).
 `bin/overrides/omarchy-theme-set-tmux` disables Omarchy's tmux retint; `omarchy-theme-set` runs its updaters through `bash -lc`, so the override is reached, and the theme-set hook owns that work instead ([ADR-0075](adr/0075-omit-omarchy-tmux-updater.md)).
 
 ## Notification sound

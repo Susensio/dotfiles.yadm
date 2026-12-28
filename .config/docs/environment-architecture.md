@@ -177,7 +177,7 @@ This path does not run Mint's Xsession scripts or their blanket import and unpin
 uwsm sources every `uwsm/env.d/*` file in each config directory, the system ones first, so `~/.config/uwsm/env.d/*` runs after `10-omarchy`, and a same-named file adds to Omarchy's rather than masking it.
 Variables that mean something only in the Omarchy session, like `OMARCHY_SCREENSHOT_DIR` in `uwsm/env.d/capture`, go there rather than into `environment.d`, which Mint and SSH or TTY logins also load ([ADR-0058](adr/0058-omarchy-session-env-uwsm.md)).
 Hyprland then applies Omarchy's `default/hypr/envs.lua` to everything it starts, and `autostart.lua` imports Hyprland's whole environment into the user manager at session start, so a `hl.env` there overrides both layers above.
-That is how `/usr/share/omarchy/bin` came first on the session `PATH`; `bootstrap.d/omarchy/bugfix/hypr-envs-path.sh` patches it out until Omarchy PR #13351 ships.
+That is how `/usr/share/omarchy/bin` came first on the session `PATH`; `hypr/hyprland.lua` restores the session `PATH` after it until Omarchy PR #13351 ships.
 Since 4.6, `10-omarchy` dedupes the mise shims with a fork-free prepend instead of `mise activate bash --shims`, so the session `PATH` keeps `environment.d`'s order with the shims appended last by `env-bootstrap`.
 
 `env_reload` reruns the `environment.d` generator and pulls the resulting manager environment into the current shell.

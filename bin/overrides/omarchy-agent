@@ -17,9 +17,4 @@ else
   printf 'omarchy-agent: upstream workdir logic changed; review this override\n' >&2
 fi
 
-# Claude outside the default-agent setting, with the flags upstream gives it.
-if [[ ${1:-} == --claude ]]; then
-  exec omarchy-launch-tui --app-id=org.omarchy.agent claude --permission-mode auto
-fi
-
 exec "$upstream" "$@"

@@ -70,7 +70,7 @@ o.bind("SUPER + E", "File manager", { omarchy = "files" })
 o.bind("SUPER + F", "Find files & folders", "omarchy-shell shell toggle jesseburlamaque.omarchy-find")
 
 -- The agent pad itself is declared in hypr/pads.lua.
-o.bind("SUPER + SHIFT + A", "Claude", "omarchy-agent --claude")
+o.bind("SUPER + SHIFT + A", "Claude", "omarchy-agent --agent claude")
 
 o.bind("XF86Calculator", "Calculator", { launch = "omacalc" })
 o.bind("SUPER + SPACE", "Omarchy menu", { menu = "root" })
