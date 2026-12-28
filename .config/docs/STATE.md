@@ -9,7 +9,7 @@ The build steps, rebuild trigger and drop condition are in [`omarchy.md`](omarch
 Still open:
 - Observe the next suspend/resume with the same shell PID: icon on, panel switch checked, discovery working.
   A regression there means the `GetAll` reply raced the transition on this controller (the delayed re-read sketched in #7573), not that the wrong patch was adopted; `omarchy restart shell` remains the stopgap.
-- Drop the local build when omarchy-pkgs ships pkgrel 17+ carrying `bluetooth-adapter-resync.patch` (check the master PKGBUILD: merged is not shipped), then reinstall the repo package to be stock again, since `-Syu` sees an official pkgrel 17 as equal to the local one.
+- An update to pkgrel 18 will replace the local build without the patch, since #5098 was closed for the open duplicate [#1852](https://github.com/omacom/omarchy-pkgs/pull/1852); then see whether the bug returns before rebuilding, and stay stock once #1852 ships (check the master PKGBUILD for `bluetooth-adapter-resync.patch`).
 - Rebuild when a Qt ABI update rejects the local binary or the repo recipe moves past this pin, following `omarchy.md`.
 
 ## Omarchy 4.6.2 aftercare (2026-12-23, updated and rebooted)
@@ -121,7 +121,7 @@ Each is an ADR-0057 step under `yadm/bootstrap.d/omarchy/bugfix/`; delete it onc
 - Observe the next suspend-then-hibernate resume (the dropped `keyboard-backlight-hibernate.sh` step's open half; the drop is recorded in [`omarchy.md`](omarchy.md)).
 - `nightlight-schedule-refresh.sh`: [#13684](https://github.com/omacom/omarchy/pull/13684) (worktree `~/Projects/omarchy-nightlight`) re-probes hyprsunset a second past every minute, so the 07:00/20:00 switches reach the bar ([issue #8286](https://github.com/omacom/omarchy/issues/8286)); `nightlight-probe-guard.patch` drops a probe that lands while a toggle is applying.
   Observe the next scheduled switches, including one crossed while suspended.
-  [hyprwm/hyprsunset#95](https://github.com/hyprwm/hyprsunset/pull/95) (per-profile `on-switch`) merged 2026-10-09, but the newest release is still v0.4.0 (2026-07-13) and the installed binary has no `on-switch` flag, so the polling stays until the first release after v0.4.0 ships (checked 2026-11-11; no later tag exists yet); `on-switch = omarchy-shell -q nightlight refresh` in `hypr/hyprsunset.conf` then replaces it.
+  [hyprwm/hyprsunset#95](https://github.com/hyprwm/hyprsunset/pull/95) (per-profile `on-switch`) merged 2026-10-09, but the newest release is still v0.4.0 (2026-07-13) and the installed binary has no `on-switch` flag, so the polling stays until the first release after v0.4.0 ships (checked 2026-12-28; no later tag exists yet); `on-switch = omarchy-shell -q nightlight refresh` in `hypr/hyprsunset.conf` then replaces it.
 
 ## pi permission reviewer
 

@@ -134,7 +134,7 @@ Once the package ships that path, the step removes its untouched copy and warns.
 `omarchy update` restores the unpatched files, and its `post-update.d/00_yadm-bootstrap.hook` reruns the bootstrap to patch them again.
 
 `omarchy-brightness-keyboard` saves the level for one blank/restore cycle since 4.5 ([#15908](https://github.com/omacom/omarchy/pull/15908)), which fixed the stale off value of [issue #10767](https://github.com/omacom/omarchy/issues/10767), so the `keyboard-backlight-restore` step carrying [PR #10364](https://github.com/omacom/omarchy/pull/10364) was dropped.
-Accepted gap until #10364 merges: a brightness change made on the lock screen is overwritten by the saved level on wake.
+Accepted gap until [#10366](https://github.com/omacom/omarchy/pull/10366) ships, which #10364 was closed in favour of: a brightness change made on the lock screen is overwritten by the saved level on wake.
 On 2026-09-30 a suspend-then-hibernate session resumed with the keyboard light off, but the journal showed only suspend cycles, not hibernation; the hibernate-only hook did not act.
 The session snapshot `/run/user/1000/omarchy-keyboard-backlight-dell::kbd_backlight` held only a newline (mtime 2026-09-29 09:15), so `restore` passed an empty value to `brightnessctl`, which rejects it and leaves the snapshot in place; `omarchy-system-wake` masks that failure with its final successful command.
 The writer was a test, not the session: at 09:15:06 upstream's `system-sleep-ownership-migration-test.sh`, run from the PR #13729 worktree, stubbed only `brightnessctl` (empty stdout, exit 0), so the new hook's real `omarchy-brightness-keyboard off` saved that empty read into the host's `XDG_RUNTIME_DIR`; the failing assertion in the same run and the stub's replacement 26 s later (PR commit `996da554`) confirm it.
@@ -155,9 +155,9 @@ The `pi-theme-agent-dir` step was dropped on 2026-11-23: the packaged `omarchy-t
 Of those, only #14657 and #7837 keep an alias such as "Speaker" from matching the built-in sink by label.
 
 `quickshell` is built locally from [omarchy-pkgs#5098](https://github.com/omacom/omarchy-pkgs/pull/5098) (`028fadc`, pkgrel 17): its one-line `bluetooth-adapter-resync.patch` re-reads the BlueZ adapter after the `InterfacesAdded` snapshot, so the Bluetooth panel no longer latches `Powered: false` when the adapter is re-added while powering up on resume ([issue #7573](https://github.com/omacom/omarchy/issues/7573), upstream [quickshell#1156](https://github.com/quickshell-mirror/quickshell/pull/1156)); `omarchy restart shell` was the only cure.
-4.6.1 still ships the unpatched pkgrel 16 recipe, so drop the local build when pkgs ships the patch.
+That PR was closed on 2026-12-25 as a duplicate of the still open [#1852](https://github.com/omacom/omarchy-pkgs/pull/1852), which carries the same patch; drop the local build once #1852 ships.
 Rebuild: clone omarchy-pkgs, fetch `refs/pull/5098/head`, checkout the PR commit, `makepkg` in `pkgbuilds/quickshell/` (makedepends cli11, qt6-shadertools, vulkan-headers), install the built package with `asroot pacman -U`, then `omarchy restart shell`.
-A Qt ABI update can reject the local binary (the PR author hit this under Qt 6.12), which is the rebuild trigger; pkgrel 17 over the repo's 16 keeps `pacman -Syu` from replacing it meanwhile.
+A Qt ABI update can reject the local binary (the PR author hit this under Qt 6.12), which is the rebuild trigger; pkgrel 17 keeps `pacman -Syu` from replacing it only until Omarchy publishes pkgrel 18, which its recipe already reached without the patch (checked 2026-12-28): from then on the panel can latch off after resume again, and a rebuild needs that recipe plus the patch at a higher pkgrel.
 
 `bugfix/tray-drawer-close-delay.sh` applies [Omarchy PR #20441](https://github.com/omacom/omarchy/pull/20441): the tray drawer collapsed the instant the pointer left it, so a drift off the bar dropped the app icons and the widgets dragged into the `tray` section mid-reach.
 It now waits a second before collapsing, and a pointer back inside cancels the wait, as does a menu holding it open.
