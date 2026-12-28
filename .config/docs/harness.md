@@ -1,6 +1,6 @@
 # Agent harnesses
 
-The global userspace harnesses live under `~/.config/claude/` and `~/.config/pi/agent/`; Codex reuses Pi's shared guidance and skills.
+The global userspace harnesses live under `~/.config/claude/` and `~/.config/pi/agent/`.
 This document explains the boundaries and design choices common to them, then the Claude-specific setup that needs operational explanation.
 For Pi's tracked files and operating notes see [`pi/README.md`](../pi/README.md).
 These are user-global configurations, not project-local harnesses such as a repository's `.claude/` directory.
@@ -14,8 +14,6 @@ The live configuration and skills, not this document, govern which agents, model
 
 Pi uses the ordinary session as its sole main entry point and keeps its subagents as independent task containers.
 Claude also offers a dedicated `leader` entry point for project orchestration; its role and hooks differ from Pi's, so they are not mirrored automatically.
-Codex shares Pi's global working-style instructions via `~/.config/codex/AGENTS.md` → `~/.config/pi/agent/AGENTS.md`, and discovers shared skills through `~/.config/codex/skills/shared` → `~/.config/pi/agent/skills/`.
-Codex keeps its own agent definitions, permissions, and runtime settings; the symlinks share guidance, not behavior or model configuration.
 
 Some Claude and Pi skills are symlinked when one harness-neutral procedure serves both; others have the same name but separate implementations because their workflows and context budgets differ.
 A change to an independently maintained skill should not be copied to the other harness merely for symmetry.
@@ -83,15 +81,6 @@ The `delegation` skill has the full picture of when handing off pays for itself.
 ## Plugins
 
 `claude plugin` installs third-party additions under `claude/plugins/`, outside the hand-maintained tree above and untracked — a plugin owns its own agents and skill triggers, and updates independently of this repo.
-
-The `codex` plugin (`codex@openai-codex`) adds `codex-rescue`, an agent Claude reaches for on its own judgement — its description says to use it proactively when Claude is stuck or a task should go to Codex/GPT-5.x instead, the same shape of trigger the five first-party agents above carry.
-It runs against the user's Codex/ChatGPT quota, not Claude's.
-`/codex:review`, `/codex:adversarial-review`, `/codex:cancel`, `/codex:result`, `/codex:status` and `/codex:transfer` are `disable-model-invocation: true` — typed only, unreachable by any agent's own judgement; `/codex:setup` and `/codex:rescue` are not.
-Run `/codex:setup` once per machine to authenticate.
-The plugin also registers `SessionStart`/`SessionEnd` hooks of its own (job bookkeeping, not in the table below) and an opt-in `Stop` review gate, off until `/codex:setup --enable-review-gate` — left off deliberately, since `Stop` fires at the end of every turn, not at session end.
-
-`independent-code-review` (a skill, not a plugin command) reaches the same native reviewer without the gated command, by reading `review.md`'s current invocation and running the equivalent directly.
-It is opt-in: it runs only when a brief explicitly requests it for a completed feature that changes behaviour, once per feature, never per commit, task, doc change or chore.
 
 ## Skills
 

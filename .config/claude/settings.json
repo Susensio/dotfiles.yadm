@@ -215,20 +215,13 @@
   },
   "enabledPlugins": {
     "gruvbox@claude-themes": true,
-    "skill-creator@claude-plugins-official": true,
-    "codex@openai-codex": true
+    "skill-creator@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "claude-themes": {
       "source": {
         "source": "github",
         "repo": "matcra587/claude-themes"
-      }
-    },
-    "openai-codex": {
-      "source": {
-        "source": "github",
-        "repo": "openai/codex-plugin-cc"
       }
     }
   },
@@ -244,7 +237,6 @@
       "allowWrite": [
         "/home/susensio/.config/claude",
         "/home/susensio/.config/claude/jobs/*/tmp",
-        "/home/susensio/.config/codex",
         "/home/susensio/.local/share/yadm/repo.git",
         "/home/susensio/.cache"
       ]

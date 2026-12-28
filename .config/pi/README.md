@@ -1,7 +1,7 @@
 # Pi
 
 Pi's user-global harness lives in `~/.config/pi/agent/`, which `PI_CODING_AGENT_DIR` points at.
-What it shares with the Claude and Codex harnesses, and where they differ, is in [`docs/harness.md`](../docs/harness.md).
+What it shares with the Claude harness, and where they differ, is in [`docs/harness.md`](../docs/harness.md).
 The live agents, skills, extensions and settings are authoritative for their own behaviour; this file covers what is tracked and what is easy to miss when operating it.
 
 ## What yadm tracks

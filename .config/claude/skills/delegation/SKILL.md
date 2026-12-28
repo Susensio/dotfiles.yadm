@@ -54,7 +54,6 @@ Nothing brings the branches back, and cleanup sweeps delete unmerged ones (anthr
 Each brief stands alone: the agent has no memory of this conversation.
 State what is under test or construction, what counts as done, constraints it cannot infer, and what was already tried and failed (or that nothing was).
 Name a skill for skill-governed work; do not open its `SKILL.md` first.
-Implementation briefs declare the review outcome: `independent-code-review` only for final delivery of a completed behaviour-changing feature, otherwise state no review.
 Require a distilled return -- findings and paths, not raw output -- with what it ran marked apart from what it read.
 A young project needs longer briefs.
 A fact entered in a second brief earns a line in `AGENTS.md`; propose it and wait for the user to take it.

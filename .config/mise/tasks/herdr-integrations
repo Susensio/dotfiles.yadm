@@ -82,8 +82,6 @@ skill_mirrors() {
 	local harness_root
 	for harness_root in \
 		"${CLAUDE_CONFIG_DIR:-$HOME/.config/claude}" \
-		"${CODEX_HOME:-$HOME/.config/codex}" \
-		"${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}" \
 		"${PI_CODING_AGENT_DIR:-$HOME/.config/pi/agent}"
 	do
 		[[ -d $harness_root ]] || continue
@@ -92,7 +90,7 @@ skill_mirrors() {
 
 	# Project-scoped entrypoint: mirrors into this repo's own dot-dirs.
 	local config_home=${XDG_CONFIG_HOME:-$HOME/.config} dot_dir
-	for dot_dir in .agents .claude .opencode; do
+	for dot_dir in .agents .claude; do
 		link_skill "$src_config" "$config_home/$dot_dir/skills/herdr-config/SKILL.md"
 		for ref in "$install"/*.mdx; do
 			[[ -f $ref ]] || continue

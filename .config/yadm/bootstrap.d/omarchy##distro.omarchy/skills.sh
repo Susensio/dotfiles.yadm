@@ -17,9 +17,7 @@ config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 # agent|$HOME root Omarchy writes|XDG subpath|redirect variable
 agents=(
   "claude|.claude|claude|CLAUDE_CONFIG_DIR"
-  "codex|.codex|codex|CODEX_HOME"
   "pi|.pi/agent|pi/agent|PI_CODING_AGENT_DIR"
-  "opencode||opencode|OPENCODE_CONFIG_DIR"
   "hermes|.hermes|hermes|HERMES_HOME"
 )
 
@@ -98,16 +96,21 @@ for vendor in "${vendors[@]}"; do
   drop_skill_links "$HOME/.agents/skills" "$vroot"
 done
 
-# Antigravity is not kept (ADR-0068) and exposes no redirect variable, so its
-# root gets the generic-.agents treatment: Omarchy's migrations recreate the
-# links, and they are always removed.
-drop_skill_links "$HOME/.gemini/config/skills" "$skills_root"
+# Antigravity (ADR-0068) and Codex are not kept, but Omarchy's migrations and the
+# vendors' installers recreate their links, so they are always removed.
+for unused_root in .gemini/config .codex; do
+  drop_skill_links "$HOME/$unused_root/skills" "$skills_root"
+  for vendor in "${vendors[@]}"; do
+    IFS='|' read -r _ vroot <<<"$vendor"
+    drop_skill_links "$HOME/$unused_root/skills" "$vroot"
+  done
+done
 
 # Whatever still sits in a $HOME skill root after the drops is a writer this
 # layout does not know (ADR-0068: nothing warned when one appeared). Only a
 # warning, so it surfaces instead of silently accumulating; a writer is
 # handled by adding it to the vendors or agents table, never here.
-warn_roots=(".agents")
+warn_roots=(".agents" ".codex")
 for spec in "${agents[@]}"; do
   IFS='|' read -r _ home_root _ _ <<<"$spec"
   [[ -n $home_root ]] && warn_roots+=("$home_root")

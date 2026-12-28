@@ -8,8 +8,6 @@ description: Use whenever code is involved: reading, writing, editing, reviewing
 
 ## Before writing anything
 
-When the brief requests `independent-code-review`, capture `git rev-parse HEAD` before the first edit; the pre-change ref is not cleanly recoverable once in-flight commits mix in.
-
 Check in order:
 
 1. Can this be deleted, or does the codebase already solve it? Search before you write.
@@ -34,9 +32,7 @@ Pipeline and algorithmic logic runs against real sample data before it counts.
 Scale checking to the change: a comment, docstring or whitespace edit is verified by reading the diff; reserve the full suite and throwaway servers for behavioural changes.
 Where the project declares no check, say what went unverified.
 
-Run `independent-code-review` only when the brief explicitly requests it for a completed behaviour-changing feature, once, after all its commits are present.
-Give the reviewer the pre-change ref and require findings back verbatim.
-Fix findings like linter output; say plainly where you disagree.
+Fix review findings like linter output; say plainly where you disagree.
 A disputed correctness finding goes to `/code-review`; a decision about the approach goes to `auditor`.
 
 ## When something fails

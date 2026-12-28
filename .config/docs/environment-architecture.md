@@ -144,7 +144,7 @@ What no variable reaches, and why:
 *   **Hardcoded by the app, and removed at login:** `~/.claude/{ssh,bridge-spawn}` (Claude Code ignores `CLAUDE_CONFIG_DIR` for both) and `~/.hermes/desktop-ssh` (Hermes Desktop's `REMOTE_LOCK_DIR` ignores `HERMES_HOME`).
     `user-tmpfiles.d/home-leftovers.conf` removes them with `r` lines, which only ever delete an empty directory, and `bootstrap.d/home-tmpfiles.sh` enables the user unit that applies it at login.
     Login-only is deliberate: the dirs return during a session (Claude Code writes `~/.claude/ssh` while a session runs, observed 2026-11-30), a watcher was declined.
-    Hermes' `computer-use install` pollutes other harnesses at the same time (the cua-driver MCP block in the tracked Codex config, skill links in every harness root); the skills step rehomes the links, and the config block is reverted by hand when it appears.
+    Hermes' `computer-use install` pollutes other harnesses at the same time (skill links in every harness root); the skills step rehomes or drops them.
 Skill links an installer writes into `$HOME` roots (Omarchy's, Superwhisper's, cua-driver's) are the skills step's job ([ADR-0068](adr/0068-xdg-agent-skill-roots.md)): add a vendor to its table.
 
 ### Known Exception: `~/.xsession-errors`

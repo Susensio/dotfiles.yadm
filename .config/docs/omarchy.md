@@ -16,9 +16,10 @@ The bootstrap trims Omarchy's preinstalls itself ([ADR-0049](adr/0049-omarchy-pr
 ## Agent skills
 
 Omarchy symlinks its skills into `$HOME`-relative agent roots: `~/.agents`, `~/.claude`, `~/.codex`, `~/.pi/agent`, `~/.hermes`, and later `~/.gemini/config`.
-This layout rehomes the agents that take a config-directory variable and deletes those `$HOME` copies, leaving the skills in `~/.config/claude`, `~/.config/codex`, `~/.config/pi/agent`, `~/.config/opencode`, `~/.config/hermes` and the generic `~/.config/.agents` ([ADR-0068](adr/0068-xdg-agent-skill-roots.md)).
+This layout rehomes the agents that take a config-directory variable and deletes those `$HOME` copies, leaving the skills in `~/.config/claude`, `~/.config/pi/agent`, `~/.config/hermes` and the generic `~/.config/.agents` ([ADR-0068](adr/0068-xdg-agent-skill-roots.md)).
 `omarchy update` migrations recreate the `$HOME` links, so the post-update bootstrap removes them again.
 Antigravity has no such variable, so the agent and its skill were removed instead; the installed Omarchy's migrations recreate `~/.gemini/config` links, and the skills step drops them unconditionally.
+The `~/.codex` links get the same treatment since Codex and OpenCode were removed (2026-12-28).
 Superwhisper's `setup-user` links its agent skill into the same `$HOME` roots; the skills step rehomes it into each installed agent's XDG skills root the same way (ADR-0068 Corrections), and warns about anything unknown left behind, so a new writer surfaces instead of accumulating.
 
 ## Agent accounts

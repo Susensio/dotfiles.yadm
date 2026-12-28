@@ -39,7 +39,6 @@
 /.config/.claude/settings.local.json
 !/.config/claude/
 !/.config/pi/
-!/.config/codex/
 !/.config/hermes/
 !/.config/omarchy/
 !/.config/user-tmpfiles.d/
