@@ -10,19 +10,17 @@ o.bind("SUPER + J", "Focus down", hl.dsp.focus({ direction = "d" }))
 o.bind("SUPER + K", "Focus up", hl.dsp.focus({ direction = "u" }))
 o.bind("SUPER + L", "Focus right", hl.dsp.focus({ direction = "r" }))
 
--- Workspaces; keycodes survive keyboard-layout changes.
-o.bind("SUPER + I", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
-o.bind("SUPER + O", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
--- hyprmoncfg's generated file rebinds Tab, digits and wheel to the same actions.
-o.bind("SUPER + TAB", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
-o.bind("SUPER + SHIFT + TAB", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
-o.bind("SUPER + CTRL + TAB", "Former workspace", hl.dsp.focus({ workspace = "previous" }))
--- Digit 0 (code:19) is workspace 10, pinned to the side monitor by the hyprmoncfg profile.
+-- Workspaces: each monitor has its own 1-10 (Omarchy's monitor-workspaces.lua),
+-- so go through o.workspaces, never a raw number. Keycodes survive layout changes.
+o.bind("SUPER + I", "Previous workspace", hl.dsp.focus({ workspace = "m-1" }))
+o.bind("SUPER + O", "Next workspace", hl.dsp.focus({ workspace = "m+1" }))
+o.bind("SUPER + TAB", "Next workspace", hl.dsp.focus({ workspace = "m+1" }))
+o.bind("SUPER + SHIFT + TAB", "Previous workspace", hl.dsp.focus({ workspace = "m-1" }))
+o.bind("SUPER + CTRL + TAB", "Former workspace", hl.dsp.focus({ workspace = "previous_per_monitor" }))
 for workspace = 1, 10 do
   local key = "code:" .. tostring(workspace + 9)
-  o.bind("SUPER + " .. key, "Workspace " .. workspace, hl.dsp.focus({ workspace = tostring(workspace) }))
-  o.bind("SUPER + SHIFT + " .. key, "Move window to workspace " .. workspace,
-    hl.dsp.window.move({ workspace = tostring(workspace) }))
+  o.bind("SUPER + " .. key, "Workspace " .. workspace, o.workspaces.focus(workspace))
+  o.bind("SUPER + SHIFT + " .. key, "Move window to workspace " .. workspace, o.workspaces.move_window(workspace))
 end
 
 -- Window
@@ -33,8 +31,8 @@ o.bind("SUPER + T", "Float or tile", hl.dsp.window.float({ action = "toggle" }))
 o.bind("SUPER + backslash", "Switch split direction", hl.dsp.layout("togglesplit"))
 o.bind("SUPER + mouse:272", "Move window", hl.dsp.window.drag(), { mouse = true })
 o.bind("SUPER + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = true })
-o.bind("SUPER + mouse_down", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
-o.bind("SUPER + mouse_up", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
+o.bind("SUPER + mouse_down", "Next workspace", hl.dsp.focus({ workspace = "m+1" }))
+o.bind("SUPER + mouse_up", "Previous workspace", hl.dsp.focus({ workspace = "m-1" }))
 
 -- Window actions
 o.bind("SUPER + CTRL + H", "Resize left", hl.dsp.window.resize({ x = -40, y = 0, relative = true }), { repeating = true })
@@ -52,14 +50,14 @@ o.bind("SUPER + SHIFT + H", "Move window left", function() move_window("l") end)
 o.bind("SUPER + SHIFT + J", "Move window down", function() move_window("d") end)
 o.bind("SUPER + SHIFT + K", "Move window up", function() move_window("u") end)
 o.bind("SUPER + SHIFT + L", "Move window right", function() move_window("r") end)
-o.bind("SUPER + ALT + H", "Window to left monitor", hl.dsp.window.move({ monitor = "l" }))
-o.bind("SUPER + ALT + J", "Window to lower monitor", hl.dsp.window.move({ monitor = "d" }))
-o.bind("SUPER + ALT + K", "Window to upper monitor", hl.dsp.window.move({ monitor = "u" }))
-o.bind("SUPER + ALT + L", "Window to right monitor", hl.dsp.window.move({ monitor = "r" }))
-o.bind("SUPER + SHIFT + ALT + H", "Workspace to left monitor", hl.dsp.workspace.move({ monitor = "l" }))
-o.bind("SUPER + SHIFT + ALT + J", "Workspace to lower monitor", hl.dsp.workspace.move({ monitor = "d" }))
-o.bind("SUPER + SHIFT + ALT + K", "Workspace to upper monitor", hl.dsp.workspace.move({ monitor = "u" }))
-o.bind("SUPER + SHIFT + ALT + L", "Workspace to right monitor", hl.dsp.workspace.move({ monitor = "r" }))
+o.bind("SUPER + ALT + H", "Window to left monitor", o.workspaces.move_window_to_monitor("l"))
+o.bind("SUPER + ALT + J", "Window to lower monitor", o.workspaces.move_window_to_monitor("d"))
+o.bind("SUPER + ALT + K", "Window to upper monitor", o.workspaces.move_window_to_monitor("u"))
+o.bind("SUPER + ALT + L", "Window to right monitor", o.workspaces.move_window_to_monitor("r"))
+o.bind("SUPER + SHIFT + ALT + H", "Workspace to left monitor", o.workspaces.move_to_monitor("l"))
+o.bind("SUPER + SHIFT + ALT + J", "Workspace to lower monitor", o.workspaces.move_to_monitor("d"))
+o.bind("SUPER + SHIFT + ALT + K", "Workspace to upper monitor", o.workspaces.move_to_monitor("u"))
+o.bind("SUPER + SHIFT + ALT + L", "Workspace to right monitor", o.workspaces.move_to_monitor("r"))
 
 -- Apps
 o.bind("SUPER + RETURN", "Terminal", o.launch_terminal())
@@ -76,7 +74,7 @@ o.bind("SUPER + SHIFT + A", "Claude", "omarchy-agent --claude")
 
 o.bind("XF86Calculator", "Calculator", { launch = "omacalc" })
 o.bind("SUPER + SPACE", "Omarchy menu", { menu = "root" })
-o.bind("SUPER + SHIFT + slash", "Keybindings", "omarchy-menu-keybindings")
+o.bind("SUPER + SHIFT + slash", "Keybindings", { menu = "learn.keybindings" })
 
 -- System
 -- omarchy-sleep-lock.service secures the session before suspend (ADR-0069).
@@ -102,7 +100,7 @@ o.bind("SUPER + ESCAPE", "Activity",
 o.bind("SUPER + ALT + ESCAPE", "Activity (btop)",
   toggle_app("org.omarchy.btop", "omarchy-launch-or-focus-tui btop"))
 o.bind("switch:on:Lid Switch", nil, "omarchy-system-lid-close", { locked = true })
-o.bind("switch:off:Lid Switch", nil, "omarchy-hyprland-monitor-clamshell", { locked = true })
+o.bind("switch:off:Lid Switch", nil, "omarchy-system-lid-open", { locked = true })
 o.bind("SUPER + comma", "Dismiss last notification", { ipc = "notifications.dismissOne" })
 o.bind("SUPER + SHIFT + comma", "Dismiss all notifications", { ipc = "notifications.dismissAll" })
 o.bind("SUPER + CTRL + comma", "Notification history", { ipc = "notifications.showHistory" })

@@ -35,6 +35,9 @@ Measured on `omarchy 4.5.0-3`, 2026-11-30; the upstream bug is [#20911](https://
 ## Keybindings
 
 `hypr/hyprland.lua` turns Omarchy's stock bindings off and `hypr/bindings.lua` defines this desktop's own ([ADR-0055](adr/0055-hyprland-super-mirrors-tmux.md)), so Omarchy's manual and its agent skill's examples name keys that do nothing here.
+What each part of the Hyprland config may take from Omarchy is [ADR-0147](adr/0147-omarchy-hyprland-as-library.md): call its commands and `o.*` functions, override its defaults, own every key and gesture, and skip a replaced module in the list in `hypr/hyprland.lua`.
+`maintenance` reports when an update changes an Omarchy file replaced here, whether Hyprland module, theme template or command, until `maintenance --ack-stock` records it as reviewed.
+Each monitor has its own workspaces 1-10 (Omarchy's `monitor-workspaces.lua`), numbered in blocks of ten, so the third workspace of the second block is Hyprland's 13.
 The letters are in [`keybinds.md`](keybinds.md); `omarchy menu keybindings --print` lists the live set.
 
 ## Omarchy writes into tracked files
@@ -246,5 +249,5 @@ Measurements and the battery choice are in [power.md](power.md).
 
 Folio is the file manager: Omarchy's `inode/directory` default, and `SUPER + E` calls `omarchy files`.
 It replaced Flea on 2026-12-23, when the `default-filemanager` bugfix step was dropped (both packages register `org.freedesktop.FileManager1`, and dbus-broker kept whichever came first).
-Touchpad gestures live in `hypr/input.lua` with `omarchy_default_gestures = false` in `hypr/hyprland.lua`: Omarchy's set, with 3-finger up opening the Omarchy menu and down toggling the terminal pad from `hypr/pads.lua` (Omarchy's own down gesture opens its agent console, `qconsole`, which `SUPER + grave` no longer reaches here).
+Touchpad gestures live in `hypr/input.lua` with `omarchy_default_gestures = false` in `hypr/hyprland.lua`: three fingers sideways switch workspace, down drags the terminal pad from `hypr/pads.lua` in and up drags it out; four fingers move the window or go full screen, as in Omarchy.
 `hypr/looknfeel.lua` turns workspace animation back on, a fast slide; Omarchy ships it off.

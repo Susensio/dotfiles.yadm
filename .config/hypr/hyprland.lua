@@ -5,8 +5,16 @@ dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/boo
 -- files it keeps (docs/adr/0055).
 omarchy_default_bindings = false
 
--- Every gesture lives in hypr/input.lua, with Omarchy's swapped up and down.
+-- Every gesture lives in hypr/input.lua.
 omarchy_default_gestures = false
+
+-- Omarchy modules replaced here (docs/adr/0147). It has no flag for these;
+-- marked as loaded, its own require skips them. Watched by ~/bin/maintenance.
+for _, module in ipairs({
+  "qconsole", -- hypr/pads.lua
+}) do
+  package.loaded["default.hypr." .. module] = true
+end
 
 -- Load Omarchy defaults.
 require("default.hypr.omarchy")

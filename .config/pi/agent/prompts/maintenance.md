@@ -35,6 +35,8 @@ Draft a reply in the user's voice when one is due.
   Propose the rebase the line prints, then run `omarchy-plugin-validate` on the clone and rescan plugins before pushing, since the patch now sits on newer code.
 - `fork patch reached upstream`: the clone's commits are already in upstream by patch identity, so the fork has no reason to exist.
   Apply the reset the line prints, delete the fork with `gh repo delete`, and confirm whether the installed package carries the fix before dropping the `upstream` remote.
+- `stock file changed`, `new` or `gone`: Omarchy changed its own version of something this config replaces (ADR-0147), so nothing arrived by itself.
+  Read the diff, propose what to adopt into our file, and run the `--ack-stock` the line prints once it is settled.
 - `failed unit` and `config to merge`: find the cause from the journal or the `.pacnew` diff and propose the fix.
 
 ## Report

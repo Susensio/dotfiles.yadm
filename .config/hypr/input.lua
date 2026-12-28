@@ -22,9 +22,8 @@ hl.device({ name = "logitech-mx-master-3-1", accel_profile = "flat", sensitivity
 
 -- Omarchy's touchpad gestures, changed: three fingers swipe workspaces following
 -- the fingers (r prefix, empty ones included, as Omarchy does), and the terminal
--- pad (hypr/pads.lua) drags in on down and out on up. The Omarchy menu gesture is
--- gone. Omarchy's own gestures are off (omarchy_default_gestures in hyprland.lua);
--- see default/hypr/gestures.lua when it changes.
+-- pad (hypr/pads.lua) drags in on down and out on up. Omarchy's own are off
+-- (omarchy_default_gestures in hyprland.lua).
 -- A short swipe is enough: Hyprland's defaults need half of 300 px, or a quick flick.
 hl.config({ gestures = {
   workspace_swipe_use_r = true,

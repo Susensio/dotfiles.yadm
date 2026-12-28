@@ -12,14 +12,14 @@ Still open:
 - Drop the local build when omarchy-pkgs ships pkgrel 17+ carrying `bluetooth-adapter-resync.patch` (check the master PKGBUILD: merged is not shipped), then reinstall the repo package to be stock again, since `-Syu` sees an official pkgrel 17 as equal to the local one.
 - Rebuild when a Qt ABI update rejects the local binary or the repo recipe moves past this pin, following `omarchy.md`.
 
-## Omarchy 4.6.2 aftercare (2026-12-23, updated, not yet rebooted)
+## Omarchy 4.6.2 aftercare (2026-12-23, updated and rebooted)
 
 On `4.6.2-1`; the quickshell `-17` local build is rebuilt against Qt 6.12.1 (omarchy.md, Bluetooth resync).
 The next Qt update needs another rebuild, or drop the build and take the stock package if the Bluetooth bug no longer bites.
 
 Open:
-- Reboot, then check: greetd autologin, the disk unlock prompt, lid-on-AC suspend, hibernate (migration `1797109732` made the swapfile `noauto` plus a service), the new kernel.
-- Trials since 2026-12-23: Folio replaces Flea (`pacman -R flea` still to run), and the monitor panel replaces hyprmoncfg (`hyprmoncfgd` disabled, the loader in `hypr/hyprland.lua` commented). A pass supersedes [ADR-0142](adr/0142-keep-hyprmoncfg-over-station.md) and drops ADR-0083's profile pinning; a fail reverses both with `systemctl --user enable --now hyprmoncfgd` and the loader line.
+- Still to check: lid-on-AC suspend, the lid waking the lock screen (now `omarchy-system-lid-open`), hibernate (migration `1797109732` made the swapfile `noauto` plus a service).
+- Trials since 2026-12-23: Folio replaces Flea, and the monitor panel replaces hyprmoncfg (`hyprmoncfgd` disabled, the loader in `hypr/hyprland.lua` commented). A pass supersedes [ADR-0142](adr/0142-keep-hyprmoncfg-over-station.md) and [ADR-0083](adr/0083-pinned-monitor-workspaces.md), whose pinning is already off: each monitor has its own 1-10, so Super + 0 is no longer the side monitor (tested on a virtual monitor, not on the dock); a fail reverses both with `systemctl --user enable --now hyprmoncfgd` and the loader line.
   Folio's Open and Save dialogs revert with `FileChooser=gtk` in `xdg-desktop-portal/hyprland-portals.conf`.
 - Chrome switch (2026-12-23): Chrome runs stock and Chromium is removed (2026-12-27); login popups tile.
   Its profile `~/.config/chromium` is kept until sync is confirmed; delete it then, and its entries in `pi/agent/extensions/pi-permission-system/config.json`.

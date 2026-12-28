@@ -35,3 +35,7 @@ The seen list in `~/.local/state/maintenance/seen` is local and keeps its newest
 When GitHub is unreachable the report says so under `Skipped`, while `--new` stays silent about it and catches up on the next run.
 The bootstrap log holds only the last run, so a warning that fires once, such as a carried file removed because the package now ships it, is lost if another bootstrap runs before anything reads the log.
 The bootstrap's stderr is a pipe rather than the terminal, so a step that checks for a terminal on stderr behaves as if run without one.
+
+## Corrections
+
+2026-12-28: the check on stock templates now covers every Omarchy file replaced here ([ADR-0147](0147-omarchy-hyprland-as-library.md)), keeps copies in `~/.local/state/maintenance/stock` instead of checksums in `templates`, and is accepted with `--ack-stock` instead of `--ack-templates`.

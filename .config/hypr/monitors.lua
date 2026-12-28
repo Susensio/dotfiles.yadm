@@ -35,15 +35,3 @@
 
 -- Variable refresh rate (0 = off, 1 = always, 2 = fullscreen only, 3 = fullscreen games/video).
 -- hl.config({ misc = { vrr = 2 } })
-
--- Kept from your earlier monitors.lua, which is saved as monitors.lua.bak.1798042338.
--- BEGIN hyprmoncfg wake settings
--- Shared with Omarchy while hyprmoncfg manages displays.
-hl.monitor({ output = "eDP-1", mode = "preferred", position = "0x0", scale = 1.25 })
--- END hyprmoncfg wake settings
-
-local omarchy_gdk_scale = 1
-local omarchy_monitor_scale = 1.25
-
-hl.env("GDK_SCALE", tostring(omarchy_gdk_scale))
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = omarchy_monitor_scale })

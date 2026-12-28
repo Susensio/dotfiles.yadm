@@ -4,6 +4,10 @@
 -- Hyprland's 0.2 dims too little for the covered workspace to read as behind.
 hl.config({ decoration = { dim_special = 0.5 } })
 
+-- Pads drop in from the top edge and retract to it.
+hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 3, bezier = "easeOutQuint", style = "slide top" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 2, bezier = "easeOutQuint", style = "slide bottom" })
+
 -- Every special workspace shares one shape: the desktop gap scaled up, flush at
 -- the top. A window rule's size would freeze at map time; gaps follow the monitor.
 local gap = hl.get_config("general.gaps_out")

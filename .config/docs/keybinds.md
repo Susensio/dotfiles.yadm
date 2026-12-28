@@ -52,7 +52,7 @@ tmux and herdr guard their pane focus at edges (tmux with `pane_at_*` conditions
 
 Named special workspaces declared in `hypr/pads.lua`, one chord each: `` ` `` is a terminal (Shift sends the focused window there), `a` is the agent pad, `XF86AudioPlay` is Spotifast with Supersonic on Super + Alt, and `m` is WhatsApp with Telegram on Super + Alt, the same key one modifier up.
 Paired pads share their primary's toggle: when the alt pad is the showing special workspace, the primary's bind hides it instead of opening the primary over it; the alt's own bind always toggles the alt.
-The terminal pad replaces Omarchy's Quake console, which stays loaded but unbound.
+The terminal pad replaces Omarchy's Quake console, whose module `hypr/hyprland.lua` skips.
 A pad that names a window class pulls that app in wherever it was launched; the agent pad names none, so it fills only when opened first, which is what lets the menu open an agent anywhere.
 Every special workspace shares one shape, set by a single `s[true]` gap rule at the top of that file.
 
@@ -99,6 +99,7 @@ Hyprland left the modal tables when its window actions moved to chords ([ADR-007
 - Helix navigates its splits with Control + hjkl because Alt + hjkl is owned by the multiplexer wrapping it; its buffer stepping (gn / gp) is layer-local and stays out of the tables.
 - Hyprland's digits are keycodes (`code:10` and up), not symbols, so workspace keys survive keyboard-layout changes; tmux and herdr use plain Alt digits.
 - Alt + n / Alt + p mean "next / previous sibling" in each tool's own dimension: tmux sessions, herdr agents. Hyprland has no session dimension; Super + Tab steps through workspaces like i / o.
+- Hyprland's digits, i / o and Tab stay on the focused monitor, which has its own workspaces 1-10; Super + Shift + Alt + hjkl moves a workspace across.
 - Hyprland's window actions are chords, not a modal table: Ctrl + hjkl resizes, the letter naming where the border goes as in tmux's resize-pane; Shift + hjkl moves, Alt + hjkl sends the window to a monitor. Shift + hjkl swaps with what lies that way, else turns the pair and moves again, so the window lands on the pressed side; Super + \\ flips without moving. A lone window has no pair to turn, so neither does anything there. tmux keeps its pane table, so the hjkl letters mirror across layers while the mechanism no longer does.
 - The prefix is F12, not an Alt chord, so it works identically inside and outside tmux, and herdr's prefix never collides with the shell's Alt usage.
 - herdr's stock resize mode lives on prefix+r; `config.toml` moves it to p, the letter of tmux's pane table, which tmux reaches as capital P like its other tables.

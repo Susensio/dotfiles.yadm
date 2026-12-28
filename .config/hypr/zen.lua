@@ -35,6 +35,8 @@ end
 
 fit_zen()
 hl.on("monitor.added", fit_zen)
+-- A scale or rotation set in the monitor panel does not reload the config.
+hl.on("monitor.layout_changed", fit_zen)
 -- The bar reserves its height only once its layer is up.
 hl.on("layer.opened", function(layer)
   if layer.namespace == "omarchy-bar" then
