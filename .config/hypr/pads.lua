@@ -69,10 +69,12 @@ for _, pad in ipairs(PADS) do
       hl.dsp.window.move({ workspace = workspace, follow = false }))
   end
 
-  hl.workspace_rule({
-    workspace = workspace,
-    on_created_empty = pad.seed and ("[workspace " .. workspace .. " silent] " .. pad.seed),
-  })
+  -- A pad created by moving a window onto it is not empty, and gets no seed.
+  hl.on("workspace.created", function(ws)
+    if ws and ws.name == workspace and ws.is_empty then
+      hl.exec_cmd(pad.seed, { workspace = workspace .. " silent" })
+    end
+  end)
 
   if pad.class then
     o.window({ class = pad.class }, { workspace = workspace })
