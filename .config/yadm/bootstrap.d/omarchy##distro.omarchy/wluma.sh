@@ -13,3 +13,15 @@ if ! systemctl --user is-enabled --quiet wluma.service; then
   systemctl --user enable --now wluma.service
   log success "wluma enabled"
 fi
+
+# Omarchy's indicators widget loads only files from its own folder, so the bar toggle is linked
+# into it. A path under /usr that pacman does not own is accepted here (docs/omarchy.md, wluma).
+# https://github.com/omacom/omarchy/issues/8177; drop the link once plugins can add indicators
+indicator=$HOME/.config/omarchy/indicators/Wluma.qml
+link=/usr/share/omarchy/shell/plugins/bar/indicators/Wluma.qml
+if [[ -e $link && ! -L $link ]]; then
+  log warn "Omarchy ships its own Wluma indicator; drop ours and this link"
+elif [[ -d ${link%/*} && $(readlink "$link") != "$indicator" ]]; then
+  sudo ln -sfn "$indicator" "$link"
+  log success "wluma indicator linked into the bar"
+fi

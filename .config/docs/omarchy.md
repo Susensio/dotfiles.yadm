@@ -235,7 +235,18 @@ It starts from a guess and learns from manual brightness changes, stored under `
 It writes the backlight directly and leaves hyprsunset to Hyprland's own API, so those two coexist.
 The bar shows a wluma toggle as an indicator, `omarchy/indicators/Wluma.qml`: it is active while wluma adjusts and hidden until the indicator peek while it is paused, and a click or Super + Alt + Brightness Up runs `wluma toggle --all`, which lasts until the daemon restarts.
 It pauses rather than stops the unit because a stop shortly after a start hangs for seconds (5.0.4 logged a panic on one), and a paused wluma neither adjusts nor learns; the indicator follows `wluma watch --json`.
-The stock indicators widget loads `../indicators/<id>.qml` from its own package, so `omarchy/shell.json` lists all seven stock indicators plus an `items` id climbing out of it with `../` to that file; this is unofficial, and an update that checks the id would drop the toggle silently (verified 2026-12-08, `omarchy 4.5.0-3`).
+The stock indicators widget loads only plain names from its own folder, so `wluma.sh` links the file into `/usr/share/omarchy/shell/plugins/bar/indicators/` and `omarchy/shell.json` lists it as `Wluma`.
+Until 4.6 the entry climbed out of that folder with `../`; 4.6 rejects such names without logging anything, and the icon was gone unnoticed (found 2026-12-28).
+The link is the accepted exception to [ADR-0082](adr/0082-omarchy-bugfix-added-files.md)'s rule against unowned files under `/usr`: only an Omarchy `Wluma.qml` could collide, and an update refused over it is cured by removing the link.
+Naming one indicator means listing all of them, so a stock one Omarchy adds later stays hidden until it is added there; `maintenance` reports a change to the widget.
+
+Upstream threads that would retire the link:
+
+- [#8177](https://github.com/omacom/omarchy/issues/8177): let plugins add indicators to the hover group, the change wanted here; no maintainer reply as of 2026-12-28.
+  The shape that fits is a plugin kind `indicator`, enabled like any plugin and loaded after the stock ones through the plugin bar API.
+- [#16096](https://github.com/omacom/omarchy/issues/16096): extension points for first-party plugins in general, a user indicator folder among them.
+- [#19038](https://github.com/omacom/omarchy/issues/19038): why the widget is not cloned instead; a clone loses night light, do not disturb, stay awake and the remote session warning.
+- A standalone bar widget was tried and dropped: it cannot hide until hover, and [#18524](https://github.com/omacom/omarchy/pull/18524) removed the flag that let some imitate it.
 Follow its decisions with `journalctl --user -fu wluma`; for per-decision output stop the unit and run `RUST_LOG=debug wluma`.
 
 ## Power profiles

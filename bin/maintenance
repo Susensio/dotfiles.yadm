@@ -17,14 +17,16 @@ reviewed=$state/maintenance/stock
 
 # Omarchy's own versions of what we replace whole, so a stock change reaches us only when
 # someone diffs the two: theme templates, command overrides, and the Hyprland files that
-# hypr/hyprland.lua turns off or skips (docs/adr/0147).
+# hypr/hyprland.lua turns off or skips (docs/adr/0147). Indicators.qml holds the default
+# list that omarchy/shell.json has to repeat to add Wluma.
 stock_files() { # prints paths relative to $omarchy
   local f
   [[ -d $omarchy ]] || return 0
   cd "$omarchy"
   for f in "$HOME"/.config/omarchy/themed/*.tpl; do echo "default/themed/${f##*/}"; done
   for f in "$HOME"/bin/overrides/*; do echo "bin/${f##*/}"; done
-  printf '%s\n' config/hypr/hyprland.lua default/hypr/{omarchy,gestures,qconsole}.lua
+  printf '%s\n' config/hypr/hyprland.lua default/hypr/{omarchy,gestures,qconsole}.lua \
+    shell/plugins/bar/widgets/Indicators.qml
   find default/hypr/bindings -name '*.lua'
 }
 
