@@ -25,7 +25,6 @@ Open:
   Its profile `~/.config/chromium` is kept until sync is confirmed; delete it then, and its entries in `pi/agent/extensions/pi-permission-system/config.json`.
 - `systemd-tmpfiles-setup --user` fails at each login: `home-leftovers.conf` `r` rules hit the non-empty `~/.claude` and `~/.hermes` (exit 73), harmless noise.
 - Which pacman hook printed `error: command failed to execute correctly` during the update was never identified.
-- `omarchy/shell.json` carries uncommitted migration additions (`omarchy.mv7plus`, `dock.visibility`).
 - Automatic account rotation is gone ([#19743](https://github.com/omacom/omarchy/pull/19743)), so the agent accounts goal below shrinks to two accounts with a threshold notification.
 - Revisit [`plans/tpm2-luks.md`](plans/tpm2-luks.md): it assumes Plymouth, and TPM2+PIN unlock landed upstream after 4.6.0 ([#21887](https://github.com/omacom/omarchy/pull/21887)).
 - Look at the new boot mechanism (greetd, boot splash, bootloader) for breakage.

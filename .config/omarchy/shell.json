@@ -62,13 +62,10 @@
         },
         {
           "id": "akitaonrails.ai-usagebar",
-          "lastSelectedEntryId": "anthropic@sn",
+          "lastSelectedEntryId": "anthropic@agentmail",
           "showAll": true,
           "showProvider": false,
           "showValue": true
-        },
-        {
-          "id": "omarchy.agents"
         },
         {
           "id": "omarchy.spacer",
@@ -81,10 +78,13 @@
           "id": "omarchy.network"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
-          "id": "crmne.hyprmoncfg"
+          "id": "omarchy.monitor"
         },
         {
           "id": "omarchy.power"
@@ -109,6 +109,9 @@
       ]
     },
     "position": "top"
+  },
+  "dock": {
+    "visibility": "off"
   },
   "idle": {
     "lock": 900,
