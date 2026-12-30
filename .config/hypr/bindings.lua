@@ -107,8 +107,9 @@ local function toggle_app(class, command)
     hl.exec_cmd(command)
   end
 end
+-- BUG: GTK's GPU renderers clip the top of small text (GNOME/gtk#8395, docs/omarchy.md); drop GSK_RENDERER once fixed.
 o.bind("SUPER + ESCAPE", "Activity",
-  toggle_app("org.gnome.Resources", o.launch("resources")))
+  toggle_app("org.gnome.Resources", o.launch("env GSK_RENDERER=cairo resources")))
 o.bind("SUPER + ALT + ESCAPE", "Activity (btop)",
   toggle_app("org.omarchy.btop", "omarchy-launch-or-focus-tui btop"))
 o.bind("switch:on:Lid Switch", nil, "omarchy-system-lid-close", { locked = true })

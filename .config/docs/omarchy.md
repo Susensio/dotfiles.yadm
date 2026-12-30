@@ -76,6 +76,20 @@ Running Pi sessions once missed `omarchy-theme-set-pi`'s atomic replace of their
 Pi 1.5.0's release binary is built on Bun 1.4.4 ([PR #11319](https://github.com/earendil-works/pi/pull/11319)), so the hook was dropped on 2026-11-05 without a live theme-switch test; if a running Pi stops following theme changes, restore it from git history.
 The step renders files only: running apps retint through Omarchy's theme-set hook, and the rest of what a theme ships — backgrounds, icons — still arrives only with a theme set, so editing one of those wants an explicit `omarchy-theme-refresh`.
 
+## Clipped text in GTK4 apps
+
+GTK's GPU renderers cut the top pixel row off small text, most visibly on flat-topped characters such as `5`, `7`, `B` and `P`: GTK sizes text from unhinted outlines, then draws it hinted.
+Measured in Resources' captions with JetBrains Mono at scale 1.25, 2026-12-30 (GTK 4.24.2, cairo 1.18.6): the GPU drew about a third of that row, and matched the Cairo renderer once hinting was off.
+Any GTK4 app can show it, since `themed/gtk-4.0.css.tpl` gives them all the monospace font; only Resources was checked.
+Super + Escape therefore starts Resources with `GSK_RENDERER=cairo`; other apps keep the GPU, because Cairo draws on the CPU.
+If it shows in more apps, point the template's `font-family` at a fontconfig alias for `monospace` with `hinting` false and `hintstyle` `hintnone`: tested, it cures the clipping without touching the terminal.
+
+Upstream, as of 2026-12-30:
+
+- [gtk#8395](https://gitlab.gnome.org/GNOME/gtk/-/issues/8395) is this bug, reproduced there with the same font, scale and compositor; [gtk#7400](https://gitlab.gnome.org/GNOME/gtk/-/issues/7400) is the older thread that collects duplicates.
+- A GTK maintainer pointed to cairo for the fix: [cairo!687](https://gitlab.freedesktop.org/cairo/cairo/-/merge_requests/687) merged on 2026-11-24 and is not in a release, [cairo!686](https://gitlab.freedesktop.org/cairo/cairo/-/merge_requests/686) is a draft.
+- [gtk!10781](https://gitlab.gnome.org/GNOME/gtk/-/merge_requests/10781), a fix on the GTK side, was closed as not GTK's bug; its author measured that the cairo changes do not cure the related [gtk#8340](https://gitlab.gnome.org/GNOME/gtk/-/issues/8340), so retest rather than trust the release notes.
+
 ## Third-party shell plugins
 
 `omarchy/plugins.conf` declares the source of each marketplace plugin, one `id<TAB>git-url` line; the clones themselves stay untracked under `omarchy/plugins/`, and placement and enablement stay in `omarchy/shell.json` ([ADR-0148](adr/0148-omarchy-plugin-list-by-comparison.md)).
