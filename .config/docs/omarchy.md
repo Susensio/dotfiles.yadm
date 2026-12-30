@@ -33,6 +33,11 @@ Measured on `omarchy 4.5.0-3`, 2026-11-30; the upstream bug is [#20911](https://
 - Each account is one login per home, so two logins cannot be merged into one directory.
 - `omarchy-agent-usage-update` runs the autoswitch after every usage refresh, so the widget's refresh interval is the rotation cadence; running sessions keep the account they started with.
 
+On `omarchy 4.6.2-1` (read from the installed scripts, 2026-12-28) Omarchy moves the chosen Claude login into the primary home, but that home is still hardcoded to `~/.claude` and the wrapper still skips the choice while `CLAUDE_CONFIG_DIR` is set.
+
+ai-usagebar 1.62.0 keeps showing the last reading when a fetch gets HTTP 429, with the error only in the tooltip and a 5-minute pause between tries.
+If one account stays frozen, run `ai-usagebar usage`, then `claude auth status` with that account's `CLAUDE_CONFIG_DIR`; signing in again fixed `sn` on 2026-12-28.
+
 ## Keybindings
 
 `hypr/hyprland.lua` turns Omarchy's stock bindings off and `hypr/bindings.lua` defines this desktop's own ([ADR-0055](adr/0055-hyprland-super-mirrors-tmux.md)), so Omarchy's manual and its agent skill's examples name keys that do nothing here.

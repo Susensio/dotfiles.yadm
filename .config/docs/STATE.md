@@ -48,21 +48,20 @@ Phone prompts cannot approve desktop permission asks ([ADR-0130](adr/0130-remote
 
 ## Omarchy agent accounts on an XDG Claude home (2026-11-30, PR pending upstream)
 
-Goal: two Claude subscriptions in the Omarchy agents icon, with rotation near a limit.
-It cannot work on `omarchy 4.5.0-3` here, because `CLAUDE_CONFIG_DIR` points at `~/.config/claude`; the measured model is in [`docs/omarchy.md`](omarchy.md) (Agent accounts).
+Goal: the Claude subscriptions in the Omarchy agents icon, with a notification near a limit.
+It cannot work on stock `omarchy 4.6.2-1` here, because `CLAUDE_CONFIG_DIR` points at `~/.config/claude`; the measured model is in [`docs/omarchy.md`](omarchy.md) (Agent accounts).
 
 - Upstream: [issue #20911](https://github.com/omacom/omarchy/issues/20911), fixed by [PR #20914](https://github.com/omacom/omarchy/pull/20914) (branch `agent-account-primary-home` on `Susensio/omarchy`, worktree `~/Projects/omarchy-wt-primary-home`, new test `agent-account-primary-home-test.sh`).
-- No local bugfix step yet, deliberately: the PR is written against `quattro`, which seats the chosen Claude login into the primary home, and 4.5.0-3 does not (the `claude` wrapper there skips the account choice whenever `CLAUDE_CONFIG_DIR` is set).
-  Its diff does not apply to the installed files, so an [ADR-0057](adr/0057-omarchy-bugfix-patch-steps.md) step has nothing to carry.
-  A `v4.6.0-rc1` tag exists, but `pacman -Si omarchy` still offers 4.5.0-3 (checked 2026-11-30).
+- No local bugfix step yet.
+  On 2026-12-28 the PR's runtime hunks applied with offsets only (`patch --dry-run` on a copy of the 4.6.2 files), so an [ADR-0057](adr/0057-omarchy-bugfix-patch-steps.md) step is now possible; behaviour with the patch applied is untested.
 
 Still open:
-- When a package carrying the fix ships (or #20914 merges and a release follows), run `omarchy agent account add claude <name>` for the second login (today only in ai-usagebar's `accounts/second`); Omarchy's registry still reads its "Main" at `~/.claude`, so it shows signed out; then `omarchy agent account list claude` should show both, and `omarchy agent account mode claude auto <threshold>` turns rotation on.
-- `~/.claude` was removed on 2026-11-30 (its login moved to ai-usagebar's `accounts/second`); Claude Code itself recreates `~/.claude/{ssh,bridge-spawn}` (hardcoded in 2.1.322), which the user tmpfiles file removes at login (`environment-architecture.md` §6). Not filed upstream: Claude Code, Hermes Desktop. `remote-pi`'s half-honoured `REMOTE_PI_HOME` is [remote_pi#359](https://github.com/jacobaraujo7/remote_pi/issues/359).
-- The second login was moved out of `~/.claude` by hand on 2026-11-30 (the permission policy blocks `.credentials.json` paths for agents), to `~/.config/ai-usagebar/accounts/second/`; it was signed in at `~/.claude` because Omarchy's first sign-in runs with `CLAUDE_CONFIG_DIR` unset.
-- If the PR is rejected or stalls past the release, rebase it as a step against the shipped files instead of waiting.
+- Once the fix is installed (release or local step), run `omarchy agent account add claude <name>` for each extra login (today only in ai-usagebar's `accounts/`); `omarchy agent account list claude` should then show them all, and `omarchy agent account threshold claude <percent>` sets when it offers to switch.
+- `~/.claude` was removed on 2026-11-30 (its login moved under `ai-usagebar/accounts/`); Claude Code itself recreates `~/.claude/{ssh,bridge-spawn}` (hardcoded in 2.1.322), which the user tmpfiles file removes at login (`environment-architecture.md` §6). Not filed upstream: Claude Code, Hermes Desktop. `remote-pi`'s half-honoured `REMOTE_PI_HOME` is [remote_pi#359](https://github.com/jacobaraujo7/remote_pi/issues/359).
+- If the PR is rejected or stalls, rebase it as a step against the shipped files instead of waiting.
 - Delete the worktree and branch once #20914 merges: `git -C ~/Projects/omarchy worktree remove ~/Projects/omarchy-wt-primary-home`.
-- Until then, `omarchy.agents` shows the `~/.config/claude` login's limits (its usage collector follows `CLAUDE_CONFIG_DIR`; verified 2026-11-30, same numbers as ai-usagebar's `main`) and cannot show the second, while `ai-usagebar/config.toml` (untracked, mode 600) names both logins as `[[anthropic.accounts]]` (`main` = `~/.config/claude`, `second` = `~/.config/ai-usagebar/accounts/second`, ai-usagebar's own XDG layout, so nothing lives in `~/.claude`; sign it in with `CLAUDE_CONFIG_DIR=~/.config/ai-usagebar/accounts/second claude auth login`) so the bar shows both quotas; drop the `second` entry when that login is re-added as a named Omarchy account.
+- Until then, `omarchy.agents` shows only the `~/.config/claude` login, and ai-usagebar shows all of them: that one as its default account, plus `sn` and `agentmail` as `[[anthropic.accounts]]` in `ai-usagebar/config.toml` (untracked, mode 600), each in `~/.config/ai-usagebar/accounts/<label>/`.
+  Sign one in with `CLAUDE_CONFIG_DIR=~/.config/ai-usagebar/accounts/<label> claude auth login`; drop its entry once it is re-added as a named Omarchy account.
 
 ## Speaker calibrator plugin: two crackles (2026-11-22, patch pending upstream)
 
