@@ -1,0 +1,98 @@
+--- web-tools.ts
++++ web-tools.ts
+@@ -25,6 +25,8 @@
+ import { Text } from "@earendil-works/pi-tui";
+ import { validateGuidanceFields } from "@juicesharp/rpiv-config";
+ import { Type } from "typebox";
++// rpiv-fallback
++import { fallbackNames, searchWithFallback } from "./fallback.ts";
+ import { getConfigPath, readConfig, type WebToolsConfig, writeConfig } from "./providers/config.ts";
+ import { createSearchProvider } from "./providers/factory.ts";
+ import { fetchViaGenericHtml } from "./providers/fetch-helpers.ts";
+@@ -381,24 +383,34 @@
+ 		async execute(_toolCallId, params, signal, onUpdate, _ctx) {
+ 			const maxResults = clampSearchResultCount(params.max_results);
+ 			const config = loadConfig();
+-			const { providerName, provider } = instantiateProvider(config, params.provider);
++			const primary = instantiateProvider(config, params.provider);
++			const { providerName, provider } = primary;
+ 
+ 			onUpdate?.({
+ 				content: [{ type: "text", text: `Searching ${provider.label} for: "${params.query}"...` }],
+ 				details: { query: params.query, backend: providerName, resultCount: 0 },
+ 			});
+ 
+-			const response = await provider.search(params.query, maxResults, signal);
++			// An explicit per-call provider stays strict.
++			const { backend, response, failures } = await searchWithFallback(
++				primary,
++				params.provider === undefined ? fallbackNames(config) : [],
++				(name) => instantiateProvider(config, name).provider,
++				params.query,
++				maxResults,
++				signal,
++			);
+ 
+ 			if (response.results.length === 0) {
+-				return buildEmptyResultsEnvelope(params.query, providerName);
++				return buildEmptyResultsEnvelope(params.query, backend);
+ 			}
+ 
++			const notice = failures.length ? `Answered by ${backend} after: ${failures.join("; ")}\n\n` : "";
+ 			return {
+-				content: [{ type: "text", text: formatSearchResultsBody(response) }],
++				content: [{ type: "text", text: notice + formatSearchResultsBody(response) }],
+ 				details: {
+ 					query: params.query,
+-					backend: providerName,
++					backend,
+ 					resultCount: response.results.length,
+ 					results: response.results,
+ 				},
+@@ -491,7 +503,11 @@
+ 				}
+ 			}
+ 			if (!fetchResponse && "fetch" in provider) {
+-				fetchResponse = await provider.fetch(url, raw, signal);
++				try {
++					fetchResponse = await provider.fetch(url, raw, signal);
++				} catch (error) {
++					if (signal?.aborted || fallbackNames(config).length === 0) throw error;
++				}
+ 			}
+ 			if (!fetchResponse) {
+ 				fetchResponse = await fetchViaGenericHtml(url, raw, signal);
+--- /dev/null
++++ fallback.ts
+@@ -0,0 +1,31 @@
++// rpiv-fallback: local patch, see the patches library in ~/.config/pi/agent/patches.
++import type { SearchProvider, SearchResponse } from "./providers/types.ts";
++
++type Backend = Pick<SearchProvider, "search">;
++
++export function fallbackNames(config: object): string[] {
++	const { fallback } = config as { fallback?: unknown };
++	return Array.isArray(fallback) ? fallback.filter((name) => typeof name === "string") : [];
++}
++
++export async function searchWithFallback(
++	primary: { providerName: string; provider: Backend },
++	names: string[],
++	instantiate: (name: string) => Backend,
++	query: string,
++	maxResults: number,
++	signal?: AbortSignal,
++): Promise<{ backend: string; response: SearchResponse; failures: string[] }> {
++	const failures: string[] = [];
++	for (const name of new Set([primary.providerName, ...names])) {
++		try {
++			const provider = name === primary.providerName ? primary.provider : instantiate(name);
++			return { backend: name, response: await provider.search(query, maxResults, signal), failures };
++		} catch (error) {
++			if (signal?.aborted || names.length === 0) throw error;
++			const reason = error instanceof Error ? error.message : String(error);
++			failures.push(`${name}: ${reason.replace(/\s+/g, " ").slice(0, 160)}`);
++		}
++	}
++	throw new Error(`Every search backend failed.\n${failures.join("\n")}`);
++}
