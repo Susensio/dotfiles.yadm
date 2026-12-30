@@ -1,0 +1,30 @@
+--- firecrawl.ts
++++ firecrawl.ts
+@@ -17,7 +17,7 @@
+ 
+ interface FirecrawlSearchResponse {
+ 	success?: boolean;
+-	data?: FirecrawlSearchResult[];
++	data?: { web?: FirecrawlSearchResult[] };
+ 	error?: string;
+ }
+ 
+@@ -56,7 +56,8 @@
+ 			throw new Error(`${this.envVar} is not set. Run /web-tools to configure, or export the env var.`);
+ 		}
+ 
+-		const res = await fetch(`${FIRECRAWL_API_URL}/search`, {
++		// rpiv-firecrawl-v2: v1 search was removed.
++		const res = await fetch("https://api.firecrawl.dev/v2/search", {
+ 			method: "POST",
+ 			headers: {
+ 				"Content-Type": "application/json",
+@@ -75,7 +76,7 @@
+ 		}
+ 
+ 		const raw = (await res.json()) as FirecrawlSearchResponse;
+-		return { query, results: normalizeFirecrawlResults(raw.data ?? []) };
++		return { query, results: normalizeFirecrawlResults(raw.data?.web ?? []) };
+ 	}
+ 
+ 	async fetch(url: string, _raw: boolean, signal?: AbortSignal): Promise<FetchResponse> {
