@@ -90,6 +90,18 @@ Upstream, as of 2026-12-30:
 - A GTK maintainer pointed to cairo for the fix: [cairo!687](https://gitlab.freedesktop.org/cairo/cairo/-/merge_requests/687) merged on 2026-11-24 and is not in a release, [cairo!686](https://gitlab.freedesktop.org/cairo/cairo/-/merge_requests/686) is a draft.
 - [gtk!10781](https://gitlab.gnome.org/GNOME/gtk/-/merge_requests/10781), a fix on the GTK side, was closed as not GTK's bug; its author measured that the cairo changes do not cure the related [gtk#8340](https://gitlab.gnome.org/GNOME/gtk/-/issues/8340), so retest rather than trust the release notes.
 
+## Streaming to the TV
+
+Sunshine streams to Moonlight on the TV from a virtual screen named `TV` that exists only during a session: `global_prep_cmd` in `sunshine/sunshine.conf` runs `~/bin/sunshine-screen` on start and quit, sized to what the client asks for.
+Measured on Hyprland 0.57.2 and Sunshine 2026.914, 2026-12-27:
+
+- The name is fixed because Hyprland's own `HEADLESS-N` counts up on every creation, and Omarchy keeps scale, position and workspace block by name.
+- `hyprctl output` exits 0 on failure, and Sunshine silently streams the laptop panel when `output_name` matches nothing, so the script checks that the screen exists and fails the session otherwise.
+- Sunshine runs the undo when the session is quit, not when the client only disconnects, so the screen survives a dropped connection.
+- UFW drops incoming connections, so each network needs its own rule for TCP 47984, 47989, 48010 and UDP 47998-48000, 48002, 48010; those rules are machine state, not tracked.
+- Turn the laptop panel off by hand (Toggle laptop display) before launching a game: with both on, GTA IV took the panel's resolution (2026-12-28).
+  Whether this cures it is untested.
+
 ## Third-party shell plugins
 
 `omarchy/plugins.conf` declares the source of each marketplace plugin, one `id<TAB>git-url` line; the clones themselves stay untracked under `omarchy/plugins/`, and placement and enablement stay in `omarchy/shell.json` ([ADR-0148](adr/0148-omarchy-plugin-list-by-comparison.md)).

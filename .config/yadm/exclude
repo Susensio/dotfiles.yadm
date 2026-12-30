@@ -52,6 +52,10 @@
 !/.config/uwsm/
 !/.config/wget/
 !/.config/wluma/
+# Only the config: the rest is credentials, pairing state and logs
+!/.config/sunshine/
+/.config/sunshine/*
+!/.config/sunshine/sunshine.conf
 !/.local/share/yadm/archive
 !/.github
 !/bin
