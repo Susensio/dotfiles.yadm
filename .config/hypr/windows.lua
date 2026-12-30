@@ -1,5 +1,8 @@
 -- Window rules and window-open behaviour.
 
+-- wl-relabel identifies browser popups before mapping (docs/omarchy.md).
+o.window("chromium-popup", { float = true, center = true, size = { 500, 650 } })
+
 -- Resources is a panel over the workspace; 1040 fits its sidebar and every Apps column.
 o.window("org\\.gnome\\.Resources", { float = true, center = true, size = { 1040, 720 } })
 

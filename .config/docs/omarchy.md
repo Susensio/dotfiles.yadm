@@ -196,16 +196,25 @@ A `hyprbars:no_bar` rule or `enabled = false` is the lighter way to turn them of
 ## Chrome
 
 Chrome is the browser since 2026-12-23 (Omarchy's 4.6 offer to leave Chromium; the switch does not copy the profile, so sync restores it).
-It runs stock: Omarchy's `omarchy-browser-prewarm.service` keeps it warm, and `bootstrap.d/omarchy/chrome.sh` only removes the keep-alive unit and launcher copy the Chromium setup left.
+`chrome.service`, installed by `bootstrap.d/omarchy/chrome.sh`, keeps it warm through the popup proxy below; Omarchy's `omarchy-browser-prewarm.service` skips a wrapped browser and exits.
+It waits for the notification server first, because Chrome started without one draws its own notification windows until it restarts.
 `chrome-flags.conf` is tracked directly: Omarchy's stock file plus `--force-device-scale-factor=0.9`; Chromium's OAuth flags are not needed by Chrome.
-Chromium was removed on 2026-12-27 with its flags file, wl-relabel rules and override.
+Chromium was removed on 2026-12-27.
 Set **Page zoom → 125%** manually in `chrome://settings/appearance`; later zoom changes stay in the browser's profile and are not managed by bootstrap.
 
 Login popups share the main window's Wayland app ID, so Omarchy's forced browser tiling tiles them.
-A popup-floating proxy (wl-relabel labelling small server-side-decorated windows `chromium-popup`, floated from `hypr/windows.lua`) was tried and dropped on 2026-12-27 to see whether tiled popups matter.
-It also made `command -v google-chrome-stable` find the wrapper, so Omarchy's installer believed Chrome was installed.
-The last commit that had it is the parent of `omarchy: remove Chromium and its wl-relabel proxy`; restore from there.
-Revisit it when the browser exposes popup identity before mapping, for example through [the Wayland toplevel-tag protocol](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/main/staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml).
+`~/bin/overrides/google-chrome-stable` runs Chrome through [wl-relabel](https://github.com/valentin-morice/wl-relabel), whose `wl-relabel/rules.toml` renames windows with a small minimum width to `chromium-popup`, and `hypr/windows.lua` floats those.
+On 2026-12-30 (Chrome 159, wl-relabel 0.1.1) popups floated, `about:blank` ones too, and slow pages and links opened in a new window stayed tiled.
+The rule sets the size because popups otherwise opened at half the screen, not the size the site asked for.
+
+- A title rule does not work: any window whose page is slow to load also starts as `Untitled - Google Chrome` (measured 2026-12-30), and Hyprland does not expose the minimum size.
+- The first Chrome process of a profile must go through the proxy, so a change takes effect when Chrome restarts, and the local desktop entry must keep `Exec=google-chrome-stable` without a path.
+- The proxy carries Chrome's Wayland connection for its lifetime: if it dies, Chrome loses its display. Test new versions on a disposable profile.
+- `command -v google-chrome-stable` finds the wrapper even without Chrome, so Omarchy's installer would believe it installed.
+
+Drop the proxy once Hyprland ships the `csd` rule match ([PR #17087](https://github.com/hyprwm/Hyprland/pull/17087), merged 2026-12-08, not in 0.57.2).
+Chrome 159 asks for client-side decorations on ordinary windows and server-side ones on popups (measured 2026-12-30), so the rule would be `match = { class = "google-chrome", csd = false }`, also dropping Omarchy's browser tag as its `captive-portal.lua` does.
+It would float undocked DevTools too, and stops working if Chrome's "Use system title bar" is on.
 
 ## AUR packages
 

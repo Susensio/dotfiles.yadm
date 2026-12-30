@@ -1,0 +1,16 @@
+[Unit]
+Description=Chrome kept running so new windows open without a cold start
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# Chrome draws its own notification windows for life if no server is up at start; the Omarchy shell has no unit to order after.
+ExecStartPre=-/usr/bin/gdbus wait --session --timeout 30 org.freedesktop.Notifications
+# Chrome exits without a window unless kept alive; the switch is its test-only one
+# env resolves the user PATH so ~/bin/overrides/google-chrome-stable can put the proxy in front.
+ExecStart=/usr/bin/env google-chrome-stable --no-startup-window --keep-alive-for-test
+Restart=on-failure
+Slice=app-graphical.slice
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,17 +1,35 @@
 #!/usr/bin/env bash
-# Chrome runs stock: Omarchy's own prewarm service keeps it warm, so drop the units and launcher copies the Chromium setup left.
+# Keep Chrome warm and route desktop launches through the user PATH.
 set -euo pipefail
 
+ASSETS_DIR=$(dirname "$(realpath "${BASH_SOURCE[0]}")")/assets
 APPS=${XDG_DATA_HOME:-$HOME/.local/share}/applications
 UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 
-for unit in chromium.service chrome.service; do
-  if [[ -e $UNIT_DIR/$unit ]]; then
-    systemctl --user disable --now "$unit" || true
-    rm -v "$UNIT_DIR/$unit"
-    systemctl --user daemon-reload
-  fi
-done
+# Chromium's keep-alive unit, superseded when the browser moved to Chrome (2026-12-23).
+if [[ -e $UNIT_DIR/chromium.service ]]; then
+  systemctl --user disable --now chromium.service || true
+  rm -v "$UNIT_DIR/chromium.service"
+  systemctl --user daemon-reload
+fi
 
-# A local copy shadows the packaged launcher and pointed at the proxy override.
-rm -fv "$APPS/google-chrome.desktop"
+command -v google-chrome-stable &>/dev/null || exit 0
+
+# Preserve the packaged launcher and its actions while allowing a PATH override.
+if [[ -f /usr/share/applications/google-chrome.desktop ]]; then
+  desktop=$(mktemp)
+  trap 'rm -f "$desktop"' EXIT
+  sed 's|^Exec=/usr/bin/google-chrome-stable|Exec=google-chrome-stable|' /usr/share/applications/google-chrome.desktop >"$desktop"
+  if ! cmp -s "$desktop" "$APPS/google-chrome.desktop"; then
+    install -Dv --mode=644 "$desktop" "$APPS/google-chrome.desktop"
+  fi
+fi
+
+if ! cmp -s "$ASSETS_DIR/chrome.service" "$UNIT_DIR/chrome.service"; then
+  install -Dv --mode=644 "$ASSETS_DIR/chrome.service" "$UNIT_DIR/chrome.service"
+  systemctl --user daemon-reload
+  systemctl --user try-restart chrome.service
+fi
+if ! systemctl --user is-enabled --quiet chrome.service; then
+  systemctl --user enable chrome.service
+fi

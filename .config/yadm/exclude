@@ -7,6 +7,7 @@
 !/.config/icons.csv
 !/.config/tests/
 !/.config/chrome-flags.conf
+!/.config/wl-relabel/
 !/.config/git/
 !/.config/lazygit/
 !/.config/bat/
