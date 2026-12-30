@@ -7,3 +7,5 @@
 desktop-plugins/*
 !desktop-plugins/focus-terminal/
 !desktop-plugins/focus-terminal/**
+!desktop-plugins/question-text/
+!desktop-plugins/question-text/**
