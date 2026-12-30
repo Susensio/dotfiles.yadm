@@ -85,18 +85,30 @@ o.bind("CTRL + XF86PowerOff", "Lock system", "omarchy-system-lock", { locked = t
 o.bind("SUPER + XF86PowerOff", "System menu", { menu = "system" }, { locked = true })
 o.bind("ALT + XF86PowerOff", "Screensaver", "omarchy-launch-screensaver force", { locked = true })
 -- The same chord closes the monitor again; btop hardcodes Esc to its menu.
+-- A monitor open on another workspace comes to this one.
 local function toggle_app(class, command)
   return function()
-    local window = hl.get_active_window()
-    if window and window.class == class then
+    local active = hl.get_active_window()
+    if active and active.class == class then
       hl.dispatch(hl.dsp.window.close())
-    else
-      hl.exec_cmd(command)
+      return
     end
+    for _, window in ipairs(hl.get_windows()) do
+      if window.class == class then
+        local here = hl.get_active_workspace()
+        local address = "address:" .. window.address
+        if window.workspace.id ~= here.id then
+          hl.dispatch(hl.dsp.window.move({ workspace = tostring(here.id), window = address }))
+        end
+        hl.dispatch(hl.dsp.focus({ window = address }))
+        return
+      end
+    end
+    hl.exec_cmd(command)
   end
 end
 o.bind("SUPER + ESCAPE", "Activity",
-  toggle_app("org.gnome.Resources", o.launch_sole("org.gnome.Resources", "resources")))
+  toggle_app("org.gnome.Resources", o.launch("resources")))
 o.bind("SUPER + ALT + ESCAPE", "Activity (btop)",
   toggle_app("org.omarchy.btop", "omarchy-launch-or-focus-tui btop"))
 o.bind("switch:on:Lid Switch", nil, "omarchy-system-lid-close", { locked = true })
