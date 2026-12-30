@@ -190,6 +190,9 @@ A Qt ABI update can reject the local binary (the PR author hit this under Qt 6.1
 It now waits a second before collapsing, and a pointer back inside cancels the wait, as does a menu holding it open.
 The PR was still open and its CI red when the step was added, so check it before dropping the step.
 
+`bugfix/bar-hide-under-fullscreen.sh` applies [Omarchy PR #17847](https://github.com/omacom/omarchy/pull/17847): the bar stops drawing while a fullscreen window covers it, where Hyprland can lift its layer back above the window ([issue #20661](https://github.com/omacom/omarchy/issues/20661), seen over Big Picture on `TV`).
+[#24262](https://github.com/omacom/omarchy/pull/24262) is a rival fix, so drop the step when either ships.
+
 ## No XCompose
 
 fcitx5 ran only to resolve `~/.XCompose`, and those sequences were unreachable anyway: Omarchy's `default/hypr/input.lua` sets `kb_options = compose:caps,...` (`omarchy:shift_caps_compose` by 4.5), so Caps was Multi_key, while `keyd` shadows it with `overload(caps, esc)` before xkb sees it.
