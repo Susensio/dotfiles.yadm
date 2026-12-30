@@ -209,10 +209,6 @@
     "command": "sh \"$CLAUDE_CONFIG_DIR/statusline-refresh.sh\"",
     "refreshInterval": 1
   },
-  "subagentStatusLine": {
-    "type": "command",
-    "command": "sh \"$CLAUDE_CONFIG_DIR/subagent-statusline.sh\""
-  },
   "enabledPlugins": {
     "gruvbox@claude-themes": true,
     "skill-creator@claude-plugins-official": true
@@ -229,7 +225,6 @@
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
-    "excludedCommands": ["tmux-test", "asroot", "yadm commit"],
     "network": {
       "allowedDomains": ["*"]
     },
@@ -240,7 +235,8 @@
         "/home/susensio/.local/share/yadm/repo.git",
         "/home/susensio/.cache"
       ]
-    }
+    },
+    "excludedCommands": ["tmux-test", "asroot", "yadm commit"]
   },
   "syntaxHighlightingDisabled": false,
   "effortLevel": "high",
