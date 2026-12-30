@@ -49,15 +49,30 @@ ok "leading option rejected" $'asroot: the command must not start with \'-\': -s
 ok "option after -- rejected" $'asroot: the command must not start with \'-\': -u\nrc=2' "$("$ASROOT" -- -u root id 2>&1; echo "rc=$?")"
 ok "VAR=value first rejected" $'asroot: the command must not start with VAR=value: LD_PRELOAD=/x.so\nrc=2' "$("$ASROOT" LD_PRELOAD=/x.so true 2>&1; echo "rc=$?")"
 ok "--yolo out of range" $'asroot: --yolo takes 1s to 60m, or off\nrc=2' "$("$ASROOT" --yolo 61m 2>&1; echo "rc=$?")"
+ok "no terminal, no reason: rejected" "rc=2" "$(run "$T/asroot" true | tail -1)"
+ok "no terminal, blank reason: rejected" "rc=2" "$(run "$T/asroot" -m ' ' true | tail -1)"
 rm -f "$T/log"
-ok "no Ctrl+Y: no grant" "rc=0" "$(run MARK=0 "$T/asroot" true)"
+ok "no Ctrl+Y: no grant" "rc=0" "$(run MARK=0 "$T/asroot" -m why true)"
 ok "no Ctrl+Y: grant calls" 0 "$(grants)"
-ok "Ctrl+Y and success: window" $'asroot: yolo open for 5m\nrc=0' "$(run MARK=1 "$T/asroot" true)"
+ok "Ctrl+Y and success: window" $'asroot: yolo open for 5m\nrc=0' "$(run MARK=1 "$T/asroot" -m why true)"
 ok "Ctrl+Y and success: grant calls" 1 "$(grants)"
-ok "Ctrl+Y but failure: exit code kept, no window" 7 "$(run MARK=1 "$T/asroot" sh -c 'exit 7' | sed -n 's/^rc=//p')"
+ok "Ctrl+Y but failure: exit code kept, no window" 7 "$(run MARK=1 "$T/asroot" -m why sh -c 'exit 7' | sed -n 's/^rc=//p')"
 ok "Ctrl+Y but failure: grant calls" 1 "$(grants)"
-ok "Ctrl+Y then a later plain answer: no window" "rc=0" "$(run MARK=2 "$T/asroot" true)"
+ok "Ctrl+Y then a later plain answer: no window" "rc=0" "$(run MARK=2 "$T/asroot" -m why true)"
 ok "plain answer last: grant calls unchanged" 1 "$(grants)"
+
+# --- asroot at the desk: the reason reaches polkit's dialog, or a toast without Omarchy's shell ---
+mkdir "$T/desk"
+printf '#!/bin/sh\necho no\n' >"$T/desk/loginctl"
+printf '#!/bin/sh\necho "pkexec|$*"\n' >"$T/desk/pkexec"
+printf '#!/bin/sh\n[ -z "$NOSHELL" ] || exit 1\nprintf "%%s|" "$@" >>"$LABEL"\n' >"$T/desk/omarchy-shell"
+printf '#!/bin/sh\nprintf "%%s|" toast "$@" >>"$LABEL"\n' >"$T/desk/notify-send"
+chmod +x "$T/desk/"*
+desk() { rm -f "$T/label"; run env -u SSH_CONNECTION -u HERDR_PANE_ID XDG_SESSION_ID=1 PATH="$T/desk:$PATH" LABEL="$T/label" "$@"; }
+ok "desk: pkexec gets the command alone" $'pkexec|pacman -S a b\nrc=0' "$(desk "$T/asroot" -m $'install\nit' pacman -S 'a b')"
+ok "desk: reason labels that command line" "omarchy.polkit|expect|pacman -S a b|Agent: install it|" "$(cat "$T/label")"
+ok "desk: toast when the shell is unreachable" $'pkexec|id\nrc=0' "$(desk NOSHELL=1 "$T/asroot" -m why id)"
+ok "desk: toast carries the reason" "toast|Agent wants root|why|" "$(cat "$T/label")"
 
 # --- popup parent: arguments handed to the popup, and the Ctrl+Y signal ---------------------
 cat >"$T/bin/tmux" <<'EOF'

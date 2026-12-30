@@ -28,6 +28,8 @@ Measurements on 2026-11-24:
 Agents run `asroot <cmd>`, a script in `~/bin` that makes the choice inside one call.
 
 - In a local login session (no `SSH_CONNECTION`, and `XDG_SESSION_ID` naming a session logind reports as not remote), it runs `pkexec`: polkit's fingerprint dialog, as before.
+  The `-m` reason heads that dialog, above the command, through Omarchy's `omarchy.polkit expect` IPC; where that shell does not answer, a toast carries it.
+  Without a controlling terminal `asroot` refuses a command that has no reason.
 - With a controlling terminal, it runs plain `sudo`, which prompts there.
 - Otherwise it runs `sudo -A` with `SUDO_ASKPASS` set to `sudo-askpass`.
   That script opens a herdr popup through the local herdr plugin `sudo-askpass`, or a non-modal tmux floating pane (3.8+, focused but not modal, sized to the command) where a client is attached, showing the exact command sudo received, quoted (control characters shown as `$'\t'`, bidi and zero-width characters dropped).

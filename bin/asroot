@@ -27,6 +27,9 @@ done
 [[ -n "$yolo" || "$1" != -* ]] || { echo "asroot: the command must not start with '-': $1" >&2; exit 2; }
 # VAR=value first is sudo's environment injection (SETENV is implied by ALL), not a harmless shell assignment.
 [[ -n "$yolo" || ! "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || { echo "asroot: the command must not start with VAR=value: $1" >&2; exit 2; }
+# No controlling terminal means an agent, whose reason the person needs to judge the command.
+[[ -n "$yolo" || -n "${reason//[[:space:]]/}" ]] || { : >/dev/tty; } 2>/dev/null ||
+  { echo "asroot: give the reason: asroot -m '<why, one sentence>' <command>" >&2; exit 2; }
 # sudo-askpass reads it from sudo's environment, which sudo's env_reset keeps from the command.
 export ASROOT_REASON="$reason"
 
@@ -38,13 +41,12 @@ local_session() {
 
 approved() {
   if command -v pkexec >/dev/null && local_session; then
-    # polkit's dialog takes no extra text, so the reason arrives as a toast beside it.
     if [[ -n "$reason" ]]; then
-      body="$(printf '%s' "$reason" | tr -d '\000-\037\177' | cut -c1-200)"
-      if [[ -n "${HERDR_PANE_ID:-}" ]] && command -v herdr >/dev/null; then
-        herdr notification show "Agent wants root" --body "$body" >/dev/null 2>&1 || :
-      elif command -v notify-send >/dev/null; then
-        notify-send "Agent wants root" "$body" 2>/dev/null || :
+      body="$(printf '%s' "$reason" | tr '\n\t' '  ' | tr -d '\000-\037\177' | cut -c1-200)"
+      # Omarchy's dialog heads the next prompt for this exact command line with the label; elsewhere a toast carries it.
+      if ! omarchy-shell omarchy.polkit expect "$*" "Agent: $body" >/dev/null 2>&1; then
+        { [[ -n "${HERDR_PANE_ID:-}" ]] && herdr notification show "Agent wants root" --body "$body" >/dev/null 2>&1; } ||
+          notify-send "Agent wants root" "$body" 2>/dev/null || :
       fi
     fi
     pkexec "$@"; return
