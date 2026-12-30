@@ -91,6 +91,12 @@ The patch library carries `pi-permission-cd-home-prefix`, the `~` / `~/…` cd-t
 PR #1084 was still open on 2026-12-08 and 46.1.1 is installed with the patch applied; finish it by deleting `pi/agent/patches/pi-permission-cd-home-prefix/` once a release contains the fix, then `pi update --extensions`; do not adapt the patch if the upstream shape differs.
 The patch only takes effect after a `/reload` or restart, since the bundle is built from it.
 
+## Off-screen floating windows (2026-12-28, agreed, not written)
+
+Rockstar Launcher dialogs opened off every screen (Language select at x = -923) and stalled both L.A. Noire's and GTA IV's install scripts.
+Next: launch GTA IV over Moonlight with the laptop panel off, and check both the resolution and the launcher windows.
+If a window still opens off every screen, find which side places it there and report it upstream; a local Hyprland hook that centres such windows is the fallback.
+
 ## Omarchy gruvbox and Helix upstream handoff (2026-09-30)
 
 The roadmap, completed upstream work and local-experiment constraints are in [`docs/plans/gruvbox-upstream.md`](plans/gruvbox-upstream.md); this section holds only live state.
