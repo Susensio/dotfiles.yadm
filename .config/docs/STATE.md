@@ -19,8 +19,9 @@ The next Qt update needs another rebuild, or drop the build and take the stock p
 
 Open:
 - Still to check: lid-on-AC suspend, the lid waking the lock screen (now `omarchy-system-lid-open`), hibernate (migration `1797109732` made the swapfile `noauto` plus a service).
-- Trials since 2026-12-23: Folio replaces Flea, and the monitor panel replaces hyprmoncfg (`hyprmoncfgd` disabled, the loader in `hypr/hyprland.lua` commented). A pass supersedes [ADR-0142](adr/0142-keep-hyprmoncfg-over-station.md) and [ADR-0083](adr/0083-pinned-monitor-workspaces.md), whose pinning is already off: each monitor has its own 1-10, so Super + 0 is no longer the side monitor (tested on a virtual monitor, not on the dock); a fail reverses both with `systemctl --user enable --now hyprmoncfgd` and the loader line.
+- Trial since 2026-12-23: Folio replaces Flea.
   Folio's Open and Save dialogs revert with `FileChooser=gtk` in `xdg-desktop-portal/hyprland-portals.conf`.
+- hyprmoncfg is removed for Omarchy's monitor panel ([ADR-0150](adr/0150-omarchy-panel-over-hyprmoncfg.md)); still to do on the dock: arrange the monitors once in the panel, then check resume and Super + 1–0.
 - `systemd-tmpfiles-setup --user` fails at each login: `home-leftovers.conf` `r` rules hit the non-empty `~/.claude` and `~/.hermes` (exit 73), harmless noise.
 - Which pacman hook printed `error: command failed to execute correctly` during the update was never identified.
 - Automatic account rotation is gone ([#19743](https://github.com/omacom/omarchy/pull/19743)), so the agent accounts goal below shrinks to two accounts with a threshold notification.

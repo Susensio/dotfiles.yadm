@@ -1,6 +1,6 @@
 # ADR-0142: Keep hyprmoncfg, not Station, for monitor profiles
 
-Status: Accepted
+Status: Superseded by [ADR-0150](0150-omarchy-panel-over-hyprmoncfg.md)
 Date: 2026-12-01
 
 ## Context

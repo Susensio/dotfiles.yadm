@@ -44,9 +44,6 @@
 !/.config/omarchy/
 !/.config/user-tmpfiles.d/
 !/.config/hypr/
-# Regenerated from the hyprmoncfg profiles on every apply (docs/adr/0083)
-/.config/hypr/hyprmoncfg-monitors.lua
-!/.config/hyprmoncfg/
 !/.config/foot/
 !/.config/gtk-4.0/
 !/.config/uwsm/

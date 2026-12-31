@@ -5,7 +5,6 @@
 branding/
 # Downloaded clones, declared in plugins.conf (ADR-0148).
 plugins/akitaonrails.ai-usagebar/
-plugins/crmne.hyprmoncfg/
 plugins/superwhisper-panel
 # Lock file omarchy-dictation takes while it switches backends
 defaults/*.lock

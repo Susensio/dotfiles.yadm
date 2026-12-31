@@ -33,7 +33,3 @@ require("hypr.autostart")
 
 -- Toggle config flags dynamically.
 require("default.hypr.toggles")
-
--- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
--- hyprmoncfg trial off while the monitor panel is tried (ADR-0142):
--- do local path = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end

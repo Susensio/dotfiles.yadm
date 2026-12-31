@@ -1,6 +1,6 @@
 # ADR-0083: Pin workspaces to the main monitor and keep a fixed side workspace
 
-Status: Accepted
+Status: Superseded by [ADR-0150](0150-omarchy-panel-over-hyprmoncfg.md)
 Date: 2026-10-03
 
 ## Context
