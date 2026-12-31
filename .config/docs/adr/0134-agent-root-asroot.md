@@ -64,3 +64,7 @@ Known gaps, accepted for now:
 - A non-Omarchy host with a reader (Debian puts `pam_fprintd` in `common-auth`) would bring the 30 s wait back and needs its own askpass PAM service.
 
 Rejected alternatives: forwarded ssh-agent signing to `pam_ssh_agent_auth` (a dedicated key, agent, askpass and PAM module for one box); Tailscale SSH as root (no per-command human factor, Tailscale only); taking over the harness's terminal with job control (it races the harness for keystrokes, so a password could land in the transcript); a desktop-window surface (only reachable at the desk, where pkexec serves); the third-party `herdr-sudo-askpass` plugin (the same few dozen lines, but someone else's code handling the password).
+
+## Corrections
+
+2026-12-31: the local-session rule and the first known gap are replaced by ADR-0151.

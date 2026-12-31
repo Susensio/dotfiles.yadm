@@ -47,7 +47,7 @@ Measured 2026-11-26 on Claude Code 2.1.329, one session on `dell` over SSH insid
 - Not measured: a session started with `claude remote-control` instead of `/remote-control`, whether the variable clears on disconnect, and whether the phone app renders an `ask` prompt for a Bash rule.
 
 From the phone, root works by SSH into the machine and attaching to the multiplexer that runs the agent, so the tmux or herdr popup of ADR-0134 takes the password outside the chat.
-Start the agent from an SSH shell on `dell` too, or `asroot` takes the `pkexec` path and draws its dialog on the desk screen.
+`asroot` asks in the popup whenever any attached client is over SSH, even for an agent started at the desk, so detach the SSH client to get the fingerprint back; with no client attached it goes by the pane's environment, and `asroot --tty` forces the popup.
 
 ## Two entry points
 

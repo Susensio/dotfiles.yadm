@@ -3,6 +3,7 @@
 # polkit's fingerprint dialog in a local login session, else sudo through the sudo-askpass popup.
 # Over SSH polkit has no agent to ask, so pkexec would fail there.
 # `-m <why>` is the agent's reason; the prompt shows it beside the command, as the agent's claim.
+# `--tty` skips the dialog and asks for the password in the terminal or its popup, when detection guesses wrong.
 # `--yolo [N[s|m]|off]` opens a timed window (default 5m) where root needs no approval.
 set -u
 
@@ -13,16 +14,19 @@ YOLO_CTRL_Y_SECS=300   # the window Ctrl+Y in the popup asks for
 # The caller's prompt override would reach the popup; sudo-askpass shows only its own.
 unset SUDO_PROMPT
 
-reason="" yolo=""
+reason="" yolo="" tty=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -m | --why) reason="${2:-}"; shift 2 || shift ;;
+    --tty) tty=1; shift ;;
     --yolo) yolo="${2:-5m}"; shift; [[ $# -eq 0 ]] || shift; break ;;
     --) shift; break ;;
     *) break ;;
   esac
 done
-[[ -n "$yolo" || $# -gt 0 ]] || { echo "usage: asroot [-m <why>] <command> [args...] | asroot --yolo [N[s|m]|off]" >&2; exit 2; }
+# Nothing may follow --yolo: a --tty there would be dropped and the dialog open anyway.
+[[ -z "$yolo" || $# -eq 0 ]] || { echo "asroot: --yolo and its length go last" >&2; exit 2; }
+[[ -n "$yolo" || $# -gt 0 ]] || { echo "usage: asroot [--tty] [-m <why>] <command> [args...] | asroot [--tty] --yolo [N[s|m]|off]" >&2; exit 2; }
 # A leading option would reach sudo or pkexec itself (-s, -u, -E) and run something other than the command shown.
 [[ -n "$yolo" || "$1" != -* ]] || { echo "asroot: the command must not start with '-': $1" >&2; exit 2; }
 # VAR=value first is sudo's environment injection (SETENV is implied by ALL), not a harmless shell assignment.
@@ -33,14 +37,70 @@ done
 # sudo-askpass reads it from sudo's environment, which sudo's env_reset keeps from the command.
 export ASROOT_REASON="$reason"
 
+env_of() { tr '\0' '\n' 2>/dev/null <"/proc/$1/environ" | sed -n "s/^$2=//p"; }
+
+# Pids of the clients attached to the herdr server listening on client socket $1.
+herdr_clients() {
+  ss -xpH state connected 2>/dev/null | awk -v sock="$1" '
+    $5 == sock { peer[$8] = 1 }
+    match($0, /pid=[0-9]+/) { pid[$6] = substr($0, RSTART + 4, RLENGTH - 4) }
+    END { for (i in peer) if (i in pid) print pid[i] }'
+}
+
+# Client socket of the herdr server that $1 descends from. Ancestry, because the scratchpad strips HERDR_* (ADR-0077).
+outer_herdr() {
+  local p=$1 listening sock
+  listening="$(ss -xlpH 2>/dev/null)"
+  while [[ "$p" =~ ^[0-9]+$ ]] && ((p > 1)); do
+    sock="$(awk -v pid="pid=$p," 'index($0, pid) && $5 ~ /\/herdr-client\.sock$/ { print $5; exit }' <<<"$listening")"
+    [[ -z "$sock" ]] || { echo "$sock"; return; }
+    p="$(awk '/^PPid:/ {print $2}' "/proc/$p/status" 2>/dev/null)"
+  done
+  return 1
+}
+
+# Each helper prints the pids of attached clients, then of those attached around them (nested sessions).
+herdr_attached() { # client socket, depth
+  local c
+  for c in $(herdr_clients "$1"); do echo "$c"; around "$c" "$2"; done
+}
+tmux_attached() { # socket, pane, depth
+  local c
+  for c in $(tmux -S "$1" list-clients -t "$2" -F '#{client_pid}' 2>/dev/null); do echo "$c"; around "$c" "$3"; done
+}
+around() { # client pid, depth
+  local mux sock
+  (($2 < 3)) || return 0
+  mux="$(env_of "$1" TMUX)"
+  [[ -z "$mux" ]] || tmux_attached "${mux%%,*}" "$(env_of "$1" TMUX_PANE)" $(($2 + 1))
+  sock="$(outer_herdr "$1")" && herdr_attached "$sock" $(($2 + 1))
+}
+# Both multiplexers when both are named: one may be stale, and an extra popup is the cheap mistake.
+attached_clients() {
+  [[ -z "${HERDR_PANE_ID:-}" || -z "${HERDR_SOCKET_PATH:-}" ]] || herdr_attached "${HERDR_SOCKET_PATH%.sock}-client.sock" 1
+  [[ -z "${TMUX:-}" || -z "${TMUX_PANE:-}" ]] || tmux_attached "${TMUX%%,*}" "$TMUX_PANE" 1
+}
+
 local_session() {
+  local c clients session="${XDG_SESSION_ID:-}"
+  # A pane inherits its server's environment, which says nothing about who is attached now.
+  clients="$(attached_clients)"
+  if [[ -z "$clients" ]]; then
+    [[ -z "${SSH_CONNECTION:-}" ]] || return 1
+  fi
+  # Any client over SSH wins: a needless popup costs a password, a dialog on an unattended screen hangs unseen.
+  for c in $clients; do
+    [[ -z "$(env_of "$c" SSH_CONNECTION)" ]] || return 1
+    session="$(env_of "$c" XDG_SESSION_ID)"
+    session="${session:-${XDG_SESSION_ID:-}}"
+  done
   # fish pulls the desktop's XDG_SESSION_ID from the user manager into SSH shells too, so SSH decides first.
-  [[ -z "${SSH_CONNECTION:-}" && -n "${XDG_SESSION_ID:-}" ]] &&
-    [[ "$(loginctl show-session "$XDG_SESSION_ID" -p Remote --value 2>/dev/null)" == no ]]
+  [[ -n "$session" ]] &&
+    [[ "$(loginctl show-session "$session" -p Remote --value 2>/dev/null)" == no ]]
 }
 
 approved() {
-  if command -v pkexec >/dev/null && local_session; then
+  if [[ -z "$tty" ]] && command -v pkexec >/dev/null && local_session; then
     if [[ -n "$reason" ]]; then
       body="$(printf '%s' "$reason" | tr '\n\t' '  ' | tr -d '\000-\037\177' | cut -c1-200)"
       # Omarchy's dialog heads the next prompt for this exact command line with the label; elsewhere a toast carries it.

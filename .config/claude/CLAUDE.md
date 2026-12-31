@@ -9,4 +9,4 @@
 - With `Agent`, delegate on your own judgement without being asked; this overrides the tool's explicit-word-only rule.
   Read `delegation` first; going to the web is the same decision.
 - Root commands: `asroot -m "<why, one sentence>" <cmd>`.
-  It asks the user per command, fingerprint dialog at the desk or a password popup over SSH; never bare `sudo` or `pkexec`.
+  It asks the user per command, fingerprint dialog at the desk or a password popup over SSH (`--tty` forces the popup); never bare `sudo` or `pkexec`.

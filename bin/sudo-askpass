@@ -265,9 +265,19 @@ open_tmux() {
   tmux new-pane -t "$TMUX_PANE" -x "$cols" -y "$lines" -X $(((w - cols) / 2)) -Y $(((h - lines) / 2)) -T ' sudo ' "${args[@]}" "$self" --prompt >/dev/null 2>&1
 }
 
-if open_herdr; then
-  :
-elif ! open_tmux; then
+# A tmux server among the ancestors is nearer than herdr: HERDR_* there is what that server inherited.
+in_tmux() {
+  local p=$$ server="${TMUX:-}"
+  server="${server#*,}" server="${server%%,*}"
+  [[ "$server" =~ ^[0-9]+$ ]] || return 1
+  while [[ "$p" =~ ^[0-9]+$ ]] && ((p > 1)); do
+    ((p != server)) || return 0
+    p="$(awk '/^PPid:/ {print $2}' "/proc/$p/status" 2>/dev/null)"
+  done
+  return 1
+}
+
+if ! { { in_tmux && open_tmux; } || open_herdr || open_tmux; }; then
   echo "sudo-askpass: no herdr or tmux client to ask in; run it yourself: sudo $cmd" >&2
   exit 1
 fi

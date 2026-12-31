@@ -42,7 +42,15 @@ EOF
 chmod +x "$T/sudo"
 sed "s#/usr/bin/sudo#$T/sudo#g; s#^YOLO_GRANT=.*#YOLO_GRANT=$T/sudo#" "$ASROOT" >"$T/asroot"
 chmod +x "$T/asroot"
-run() { setsid -w env LOG="$T/log" "$@" </dev/null 2>&1; echo "rc=$?"; }
+# No test may reach the live session: its variables are dropped and the dialog commands stubbed to fail.
+mkdir "$T/stub"
+for c in pkexec omarchy-shell notify-send; do printf '#!/bin/sh\necho "live %s reached" >&2\nexit 99\n' "$c" >"$T/stub/$c"; done
+chmod +x "$T/stub/"*
+run() {
+  setsid -w env -u HERDR_PANE_ID -u HERDR_SOCKET_PATH -u TMUX -u TMUX_PANE -u XDG_SESSION_ID -u SSH_CONNECTION \
+    PATH="$T/stub:$PATH" LOG="$T/log" "$@" </dev/null 2>&1
+  echo "rc=$?"
+}
 grants() { [[ -f "$T/log" ]] && wc -l <"$T/log" || echo 0; }
 
 ok "leading option rejected" $'asroot: the command must not start with \'-\': -s\nrc=2' "$("$ASROOT" -s rm x 2>&1; echo "rc=$?")"
@@ -63,16 +71,63 @@ ok "plain answer last: grant calls unchanged" 1 "$(grants)"
 
 # --- asroot at the desk: the reason reaches polkit's dialog, or a toast without Omarchy's shell ---
 mkdir "$T/desk"
-printf '#!/bin/sh\necho no\n' >"$T/desk/loginctl"
+printf '#!/bin/sh\n[ "$2" = 9 ] && echo yes || echo no\n' >"$T/desk/loginctl"
+printf '#!/bin/sh\ncat "$MUX" 2>/dev/null\n' >"$T/desk/tmux"
 printf '#!/bin/sh\necho "pkexec|$*"\n' >"$T/desk/pkexec"
 printf '#!/bin/sh\n[ -z "$NOSHELL" ] || exit 1\nprintf "%%s|" "$@" >>"$LABEL"\n' >"$T/desk/omarchy-shell"
 printf '#!/bin/sh\nprintf "%%s|" toast "$@" >>"$LABEL"\n' >"$T/desk/notify-send"
 chmod +x "$T/desk/"*
-desk() { rm -f "$T/label"; run env -u SSH_CONNECTION -u HERDR_PANE_ID XDG_SESSION_ID=1 PATH="$T/desk:$PATH" LABEL="$T/label" "$@"; }
+desk() { rm -f "$T/label"; run env -u SSH_CONNECTION -u HERDR_PANE_ID -u TMUX XDG_SESSION_ID=1 PATH="$T/desk:$PATH" LABEL="$T/label" "$@"; }
 ok "desk: pkexec gets the command alone" $'pkexec|pacman -S a b\nrc=0' "$(desk "$T/asroot" -m $'install\nit' pacman -S 'a b')"
 ok "desk: reason labels that command line" "omarchy.polkit|expect|pacman -S a b|Agent: install it|" "$(cat "$T/label")"
 ok "desk: toast when the shell is unreachable" $'pkexec|id\nrc=0' "$(desk NOSHELL=1 "$T/asroot" -m why id)"
 ok "desk: toast carries the reason" "toast|Agent wants root|why|" "$(cat "$T/label")"
+
+ok "desk: --tty skips the dialog" $'hi\nrc=0' "$(desk "$T/asroot" --tty -m why echo hi)"
+
+# --- which client the person is at: stub ss, real processes as clients ----------------------
+# The herdr server is this shell, so the nested case can find it by ancestry.
+cat >"$T/desk/ss" <<'EOF'
+#!/bin/sh
+case "$1" in -xl*) cat "$SS.listen" 2>/dev/null ;; *) cat "$SS.conn" ;; esac
+EOF
+chmod +x "$T/desk/ss"
+clients=()
+client() { # environment...; sets pid
+  env -i "$@" sleep 60 &
+  pid=$!
+  clients+=("$pid")
+}
+attach() { # socket, client pids...
+  local sock=$1 p; shift
+  for p; do
+    echo "u_str ESTAB 0 0 $sock 1$p * 2$p users:((\"herdr\",pid=$$,fd=1))"
+    echo "u_str ESTAB 0 0 * 2$p * 1$p users:((\"herdr\",pid=$p,fd=1))"
+  done
+}
+client XDG_SESSION_ID=1; at_desk=$pid
+client XDG_SESSION_ID=1 SSH_CONNECTION=x; over_ssh=$pid
+client XDG_SESSION_ID=9; remote_login=$pid
+sleep 0.2
+pane() { desk HERDR_PANE_ID=w1:p1 HERDR_SOCKET_PATH="$T/$1.sock" HERDR_BIN_PATH=/bin/false SS="$T/ss" MUX="$T/mux" "${@:2}"; }
+terminal=$'hi\nrc=0' dialog=$'pkexec|echo hi\nrc=0'
+attach "$T/herdr-client.sock" "$at_desk" "$over_ssh" >"$T/ss.conn"
+ok "any SSH client: terminal" "$terminal" "$(pane herdr "$T/asroot" -m why echo hi)"
+attach "$T/herdr-client.sock" "$at_desk" >"$T/ss.conn"
+ok "desk clients only: dialog, whatever the server inherited" "$dialog" "$(pane herdr SSH_CONNECTION=x "$T/asroot" -m why echo hi)"
+attach "$T/herdr-client.sock" "$remote_login" >"$T/ss.conn"
+ok "the client's login session is the one asked about" "$terminal" "$(pane herdr "$T/asroot" -m why echo hi)"
+: >"$T/ss.conn"
+ok "no client attached: the pane's own environment" "$terminal" "$(pane herdr SSH_CONNECTION=x "$T/asroot" -m why echo hi)"
+echo "$over_ssh" >"$T/mux"
+ok "tmux client over SSH: terminal" "$terminal" "$(desk TMUX=sock,1,0 TMUX_PANE=%1 MUX="$T/mux" "$T/asroot" -m why echo hi)"
+attach "$T/herdr-client.sock" "$at_desk" >"$T/ss.conn"
+ok "tmux inside herdr: its SSH client counts" "$terminal" "$(pane herdr TMUX=sock,1,0 TMUX_PANE=%1 "$T/asroot" -m why echo hi)"
+{ attach "$T/inner-client.sock" "$at_desk"; attach "$T/outer/herdr-client.sock" "$over_ssh"; } >"$T/ss.conn"
+echo "u_str LISTEN 0 9 $T/outer/herdr-client.sock 1 * 0 users:((\"herdr\",pid=$$,fd=1))" >"$T/ss.listen"
+ok "nested session: an outer SSH client counts" "$terminal" "$(pane inner "$T/asroot" -m why echo hi)"
+kill "${clients[@]}"
+ok "nothing may follow --yolo" $'asroot: --yolo and its length go last\nrc=2' "$("$ASROOT" --yolo 5m --tty 2>&1; echo "rc=$?")"
 
 # --- popup parent: arguments handed to the popup, and the Ctrl+Y signal ---------------------
 cat >"$T/bin/tmux" <<'EOF'
@@ -91,6 +146,7 @@ cat >"$T/bin/herdr" <<'EOF2'
 #!/usr/bin/env bash
 # The CLI fallback of the popup open: record each --env, answer through the reply path.
 [[ "$*" == *"plugin pane open"* ]] || exit 0
+echo "$*" >>"$LOG.herdr"
 while (($#)); do
   if [[ "$1" == --env ]]; then
     echo "$2" >>"$LOG.args"
@@ -128,6 +184,9 @@ ok "herdr path: password out" $'pw=pw3\ngot-usr2' "$(parent_herdr ANSWER='ok pw3
 args=$(<"$T/log.args")
 ok "herdr path: every argument is KEY=VALUE" 0 "$(grep -vc '^SUDO_ASKPASS_[A-Z_]*=' <<<"$args")"
 ok "herdr path: reply and flag passed once each" "1 1" "$(grep -c '^SUDO_ASKPASS_REPLY=' <<<"$args") $(grep -c '^SUDO_ASKPASS_FLAG=.*/asroot-waiting/w1:p1$' <<<"$args")"
+rm -f "$T/log.herdr"
+parent_herdr ANSWER='ok p' TMUX="x,$$,0" >/dev/null
+ok "tmux among the ancestors: its pane, not herdr's popup" "1 0" "$(grep -c '^SUDO_ASKPASS_REPLY=' "$T/log.args") $([[ -f "$T/log.herdr" ]] && echo 1 || echo 0)"
 parent ANSWER='ok p' FAKE_PID=1 >/dev/null
 ok "Ctrl+Y not offered when sudo's parent is not that asroot" 0 "$(grep -c YOLO_SECS "$T/log.args" 2>/dev/null)"
 
