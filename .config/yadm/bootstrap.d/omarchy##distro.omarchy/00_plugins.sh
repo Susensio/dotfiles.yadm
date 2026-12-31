@@ -10,7 +10,7 @@ sources=$config/plugins.conf
 [[ -f $sources ]] || exit 0
 installed=${XDG_STATE_HOME:-$HOME/.local/state}/yadm/omarchy-plugins
 mkdir -p "${installed%/*}"
-touch "$installed"
+[[ -e $installed ]] || touch "$installed"
 
 while IFS=$'\t' read -r id url; do
   [[ -z $id || $id == '#'* ]] && continue
