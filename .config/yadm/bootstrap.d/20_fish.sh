@@ -33,8 +33,7 @@ RELAY=$(cat << 'EOF'
 if [[ $- == *i* ]] &&                                     # 1. Is it an interactive session?
    [[ -z ${BASH_EXECUTION_STRING:-} ]] &&                 # 2. Is there no command to run? (`bash -ilc` stays in bash)
    command -v fish >/dev/null 2>&1 &&                     # 3. Is fish actually installed?
-   [[ $(ps -p $PPID -o comm= 2>/dev/null) != *fish* ]] && # 4. Is the parent process NOT fish? (Prevents the bash trap)
-   [[ ${SHLVL} =~ ^[12]$ ]]; then                         # 5. Are we at the top shell level? (Prevents breaking subshells)
+   [[ $(ps -p $PPID -o comm= 2>/dev/null) != @(fish|bash|sh|zsh) ]]; then # 4. Not typed inside a shell? (SHLVL also counts launcher scripts)
 
     # Pass through the login state to fish
     shopt -q login_shell && LOGIN_OPTION='--login' || LOGIN_OPTION=''

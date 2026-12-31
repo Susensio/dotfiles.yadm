@@ -72,7 +72,7 @@ Session managers can override individual names in the same user manager.
     1.  Defines the standard XDG base directories (`XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, etc.).
     2.  Forces many standard tools (Rust, Node, Python, GnuPG, GTK) to use these directories instead of their default dotfiles in `$HOME`.
 *   **Excluded from every import:** `systemctl --user show-environment` also reports shell-managed names that must never be imported verbatim: `PWD`, `USER`, `HOME`, `SHELL`, `SHLVL`, `_`.
-    Importing `PWD` would desynchronise it from the real working directory; `SHLVL` is load-bearing in `bash/bashrc`'s exec-into-fish condition (`^[12]$`).
+    Importing `PWD` would desynchronise it from the real working directory; `SHLVL` is the shell's own count of its nesting depth.
     Every consumer of `show-environment` filters these six names out before importing: `fish/functions/environment/_env_fetch.fish`'s `readonly_vars` list, and an inline `grep -Ev '^(PWD|USER|HOME|SHELL|SHLVL|_)='` in both `~/.config/profile` and `~/.config/X11/xsessionrc`.
     See [ADR-0043](adr/0043-drop-display-guard-filter-env-import.md) for why each of the three keeps its own copy instead of sharing one.
 
@@ -100,7 +100,9 @@ Durable `PATH` changes belong in `environment.d` (then `env_reload`); for an eph
 ### The Bash-to-Fish Relay
 While Fish is our primary interactive shell, we use Bash as the entry point for compatibility:
 1.  **Entry:** Most sessions start `/bin/bash`.
-2.  **Relay (`~/.config/bash/bashrc`):** If the shell is interactive and runs no command string (`bash -ilc` stays in bash), it `exec`s into `fish`.
+2.  **Relay (`~/.config/bash/bashrc`):** If the shell is interactive and runs no command string (`bash -ilc` stays in bash), it `exec`s into `fish`, unless its parent is `fish`, `bash`, `sh` or `zsh`, so that `bash` typed in a shell stays bash.
+    The parent's name decides, not `SHLVL`: every script in a launch chain raises it, so a terminal opened from such an app (Folio started by Steam's `xdg-open`) stayed in bash.
+    The cost: an interactive bash opened by a non-shell program, such as an editor's terminal or a named script, switches to `fish`.
     `yadm/bootstrap.d/20_fish.sh` keeps the relay at the top of `bashrc`, rewriting it when it changes.
 3.  **State Preservation:** Bash checks if it is a login shell and passes the `--login` flag to Fish, keeping the POSIX login contract; fish's env sync no longer depends on it ([ADR-0003](adr/0003-shell-entry-bash-then-fish.md) amendment).
 
@@ -108,7 +110,7 @@ While Fish is our primary interactive shell, we use Bash as the entry point for 
 This architecture works seamlessly on TTYs, for SSH login shells, and for any other login shell (SSH commands are covered below):
 1.  **Login:** `/bin/bash` starts as a login shell and sources `~/.config/profile`, which sources `bashrc` first.
 2.  **Interactive Transition:** If interactive, `bashrc` `exec`s into `fish` here, replacing the process before it ever reaches step 3 below.
-3.  **Systemd Sync:** Otherwise (a non-interactive login shell, e.g. `bash -lc '...'`, or an interactive shell past `SHLVL` 2), control returns to `profile`, which unconditionally pulls the latest environment from `systemctl --user show-environment`, filtering out shell-managed names first.
+3.  **Systemd Sync:** Otherwise (a non-interactive login shell, e.g. `bash -lc '...'`, or an interactive shell whose parent is a shell), control returns to `profile`, which unconditionally pulls the latest environment from `systemctl --user show-environment`, filtering out shell-managed names first.
     Before [ADR-0043](adr/0043-drop-display-guard-filter-env-import.md) this step only ran when no graphical display was detected, leaving a non-interactive login shell in a graphical session unable to reconstruct its own `$PATH` — the gap that ADR closes.
 
 ### SSH Commands
