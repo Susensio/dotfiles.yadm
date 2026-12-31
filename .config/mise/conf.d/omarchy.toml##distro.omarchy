@@ -18,6 +18,7 @@
 "pacman:sunshine" = "latest"
 "pacman:superwhisper-bin" = "latest"
 "pacman:telegram-desktop" = "latest"
+"pacman:wtype" = "latest"
 "pacman:cliamp" = { state = "absent" }
 "pacman:kdenlive" = { state = "absent" }
 "pacman:lazydocker" = { state = "absent" }
@@ -28,7 +29,6 @@
 "pacman:omarchy-hyprland-titlebars" = { state = "absent" }
 "pacman:omawrite" = { state = "absent" }
 "pacman:voxtype-bin" = { state = "absent" }
-"pacman:wtype" = { state = "absent" }
 "pacman:xournalpp" = { state = "absent" }
 
 [bootstrap.hooks]

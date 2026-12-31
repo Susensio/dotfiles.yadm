@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PREFIX="${TMPDIR:-/tmp}/guitest."
+here=$(dirname "$(realpath "$0")")
+
+usage() {
+    cat <<'USAGE'
+gui-test: run a Wayland app in a private headless sway.
+
+  spawn <cmd> [w] [h]       start sway (1280x800) running cmd, prints its <id>
+  capture <id>              screenshot, prints the png path
+  click <id> <x> <y> [btn]  click at screenshot coordinates (left, right, middle)
+  wtype <id> <args...>      keyboard input, arguments as for wtype(1)
+  swaymsg <id> <args...>    talk to the private compositor
+  status <id>               app exit code or "running", then its output
+  kill <id>                 stop everything and remove the id
+  sweep                     kill every gui-test instance
+
+An instance expires after GUI_TEST_TIMEOUT seconds (600).
+USAGE
+}
+
+check_id() {
+    [[ "${1:-}" == "$PREFIX"* && "${1#"$PREFIX"}" != */* && -f "$1/pgid" ]] ||
+        { echo "not a gui-test id: ${1:-}" >&2; exit 1; }
+}
+
+in_sway() {
+    local id=$1; shift
+    local socks=("$id"/run/sway-ipc.*.sock)
+    XDG_RUNTIME_DIR="$id/run" WAYLAND_DISPLAY=wayland-1 SWAYSOCK="${socks[0]}" "$@"
+}
+
+cmd_spawn() {
+    local cmd=${1:?usage: spawn <cmd> [width] [height]} w=${2:-1280} h=${3:-800}
+    local id
+    id=$(mktemp -d "${PREFIX}XXXXXX")
+    mkdir -m 700 "$id/run"
+    printf 'output HEADLESS-1 resolution %sx%s\nxwayland disable\n' "$w" "$h" >"$id/config"
+    printf '%s\n' "$cmd" >"$id/cmd"
+    cat >"$id/session" <<'SESSION'
+cd_id=$(dirname "$0")
+sway -c "$cd_id/config" >"$cd_id/sway.log" 2>&1 &
+for _ in {1..50}; do
+    socks=("$XDG_RUNTIME_DIR"/sway-ipc.*.sock)
+    [[ -S "${socks[0]}" && -S "$XDG_RUNTIME_DIR/wayland-1" ]] && break
+    sleep 0.1
+done
+[[ -S "$XDG_RUNTIME_DIR/wayland-1" ]] || exit 1
+WAYLAND_DISPLAY=wayland-1 SWAYSOCK="${socks[0]}" bash "$cd_id/cmd" >"$cd_id/app.log" 2>&1
+echo $? >"$cd_id/exit"
+wait
+SESSION
+
+    # The live session must be unreachable; HERDR_* would let a child claim the agent's pane (ADR-0063).
+    (
+        unset "${!HERDR_@}" DISPLAY WAYLAND_DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS TMUX
+        export XDG_RUNTIME_DIR="$id/run" WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1
+        setsid timeout -k 5 "${GUI_TEST_TIMEOUT:-600}" dbus-run-session -- bash "$id/session" \
+            </dev/null >"$id/session.log" 2>&1 &
+        echo $! >"$id/pgid"
+    )
+
+    local _
+    for _ in {1..50}; do
+        if in_sway "$id" swaymsg -t get_version >/dev/null 2>&1; then
+            echo "$id"
+            return
+        fi
+        sleep 0.1
+    done
+    cat "$id/sway.log" "$id/session.log" >&2 || :
+    cmd_kill "$id"
+    exit 1
+}
+
+cmd_capture() {
+    check_id "${1:-}"
+    local png
+    png="$1/shot-$(date +%s%N).png"
+    in_sway "$1" grim "$png"
+    echo "$png"
+}
+
+cmd_click() {
+    check_id "${1:-}"
+    local id=$1 x=${2:?x} y=${3:?y} btn=${4:-left} w h
+    read -r w h < <(in_sway "$id" swaymsg -t get_outputs | jq -r '.[0].rect | "\(.width) \(.height)"')
+    in_sway "$id" python3 -I "$here/pointer.py" "$x" "$y" "$w" "$h" "$btn"
+}
+
+cmd_status() {
+    check_id "${1:-}"
+    if [[ -f "$1/exit" ]]; then echo "exit $(<"$1/exit")"
+    elif kill -0 -- "-$(<"$1/pgid")" 2>/dev/null; then echo running
+    else echo "expired or crashed"
+    fi
+    cat "$1/app.log" 2>/dev/null || :
+}
+
+cmd_kill() {
+    check_id "${1:-}"
+    local pgid
+    pgid=$(<"$1/pgid")
+    kill -- "-$pgid" 2>/dev/null || :
+    for _ in {1..30}; do
+        kill -0 -- "-$pgid" 2>/dev/null || break
+        sleep 0.1
+    done
+    kill -KILL -- "-$pgid" 2>/dev/null || :
+    # A portal may leave a FUSE mount in the runtime dir; never delete through it.
+    rm -rf --one-file-system "$1"
+}
+
+cmd_sweep() {
+    local id
+    for id in "$PREFIX"*; do
+        [[ -f "$id/pgid" ]] && cmd_kill "$id"
+    done
+    return 0
+}
+
+case "${1:-}" in
+    spawn)   shift; cmd_spawn "$@" ;;
+    capture) shift; cmd_capture "$@" ;;
+    click)   shift; cmd_click "$@" ;;
+    wtype|swaymsg)
+        tool=$1; check_id "${2:-}"; id=$2; shift 2
+        in_sway "$id" "$tool" "$@" ;;
+    status)  shift; cmd_status "$@" ;;
+    kill)    shift; cmd_kill "$@" ;;
+    sweep)   cmd_sweep ;;
+    ""|-h|--help|help) usage ;;
+    *) echo "unknown subcommand: $1" >&2; usage >&2; exit 1 ;;
+esac
