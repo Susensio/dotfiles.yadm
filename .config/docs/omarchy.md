@@ -232,9 +232,30 @@ A `hyprbars:no_bar` rule or `enabled = false` is the lighter way to turn them of
 Chrome is the browser since 2026-12-23 (Omarchy's 4.6 offer to leave Chromium; the switch does not copy the profile, so sync restores it).
 `chrome.service`, installed by `bootstrap.d/omarchy/chrome.sh`, keeps it warm through the popup proxy below; Omarchy's `omarchy-browser-prewarm.service` skips a wrapped browser and exits.
 It waits for the notification server first, because Chrome started without one draws its own notification windows until it restarts.
-`chrome-flags.conf` is tracked directly: Omarchy's stock file plus `--force-device-scale-factor=0.9`; Chromium's OAuth flags are not needed by Chrome.
+`chrome-flags.conf` is tracked directly: Omarchy's stock file plus `--force-device-scale-factor=0.8`; Chromium's OAuth flags are not needed by Chrome.
 Chromium was removed on 2026-12-27.
 Set **Page zoom → 125%** manually in `chrome://settings/appearance`; later zoom changes stay in the browser's profile and are not managed by bootstrap.
+
+### Interface size
+
+The size flag multiplies the monitor's scale, and the product decides whether tab icons are sharp (measured 2026-12-31, Chrome 159, laptop panel at 1.25).
+Up to 1.2 in total Chrome stretches the 16 px icon, above it shrinks the 32 px one; the limit is a constant in its source, with no flag.
+
+| Flag | Page zoom | Tab icons | Tabs and menus | Pages |
+|---|---|---|---|---|
+| **0.8** (in use) | 125% | sharp, drawn 1:1 | 11% smaller | 11% smaller |
+| 0.8 | 150% | sharp | 11% smaller | 7% bigger |
+| 0.9 (until 2026-12-31) | 125% | soft | reference | reference |
+| none (Omarchy's stock file) | 110% | sharp | 11% bigger | 2% smaller |
+
+To change it, edit the flag, restart Chrome and set the page zoom by hand.
+On a monitor with another scale the products differ, so icons may be soft there; not tested on the dock.
+
+- Keep **Use system title bar and borders** on: Chrome's own frame adds a shadow margin that lands between pixels at some sizes and softens the whole window.
+- `--disable-features=WaylandFractionalScaleV1` does not help: Chrome then fills the window only at a flag of exactly 2, which looks like no flag at all, and other values leave an empty strip.
+- Untried: teaching the wl-relabel proxy to report a 200% screen, which should keep 0.9 with sharp icons at about 2.5 times the pixels.
+
+### Login popups
 
 Login popups share the main window's Wayland app ID, so Omarchy's forced browser tiling tiles them.
 `~/bin/overrides/google-chrome-stable` runs Chrome through [wl-relabel](https://github.com/valentin-morice/wl-relabel), whose `wl-relabel/rules.toml` renames windows with a small minimum width to `chromium-popup`, and `hypr/windows.lua` floats those.
