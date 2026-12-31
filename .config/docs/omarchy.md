@@ -233,7 +233,7 @@ Chrome is the browser since 2026-12-23 (Omarchy's 4.6 offer to leave Chromium; t
 `chrome.service`, installed by `bootstrap.d/omarchy/chrome.sh`, keeps it warm through the popup proxy below; Omarchy's `omarchy-browser-prewarm.service` skips a wrapped browser and exits.
 It waits for the notification server first, because Chrome started without one draws its own notification windows until it restarts.
 `chrome-flags.conf` is tracked directly: Omarchy's stock file plus `--force-device-scale-factor=0.8`; Chromium's OAuth flags are not needed by Chrome.
-Chromium was removed on 2026-12-27.
+Chromium was removed on 2026-12-27 and its profile on 2026-12-31.
 Set **Page zoom → 125%** manually in `chrome://settings/appearance`; later zoom changes stay in the browser's profile and are not managed by bootstrap.
 
 ### Interface size

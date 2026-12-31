@@ -9,7 +9,6 @@
     "path": {
       "*": "allow",
       "~/.config/google-chrome/*": "ask",
-      "~/.config/chromium/*": "ask",
       "*.env": "deny",
       "*.env.*": "deny",
       "*.pem": "deny",
@@ -49,11 +48,6 @@
       "~/.config/pi/agent/extensions/pi-permission-system/config.json": "ask"
     },
     "path_read": {
-      "~/.config/chromium/*": "allow",
-      "~/.config/chromium/*Cookies*": "deny",
-      "~/.config/chromium/*Local State*": "deny",
-      "~/.config/chromium/*Login Data*": "deny",
-      "~/.config/chromium/*Web Data*": "deny",
       "~/.config/google-chrome/*": "allow",
       "~/.config/google-chrome/*Cookies*": "deny",
       "~/.config/google-chrome/*Local State*": "deny",
