@@ -24,3 +24,29 @@ hl.on("window.open", function(w)
     end
   end
 end)
+
+-- wluma darkens bright pictures in games too, and has no exceptions: pause it while a fullscreen game has focus.
+-- The file marks a pause made here, so one made by hand outlives the game.
+local WLUMA_PAUSE = [[f=$XDG_RUNTIME_DIR/wluma-game
+  wluma status --json | jq -e '.outputs | any(.paused | not)' && wluma pause --all && touch "$f"]]
+local WLUMA_RESUME = [[f=$XDG_RUNTIME_DIR/wluma-game; [ -e "$f" ] && rm "$f" && wluma resume --all]]
+local wluma_in_game, wluma_timer = false, nil
+
+local function follow_game()
+  local w = hl.get_active_window()
+  local in_game = w ~= nil and o.has_tag(w, "game") and (w.fullscreen or 0) > 0
+  if in_game ~= wluma_in_game then
+    wluma_in_game = in_game
+    hl.exec_cmd(in_game and WLUMA_PAUSE or WLUMA_RESUME)
+  end
+end
+
+-- Once things settle: a game opens, gets its tag and goes fullscreen in separate events.
+for _, event in ipairs({ "window.active", "window.fullscreen", "window.update_rules", "window.destroy", "config.reloaded" }) do
+  hl.on(event, function()
+    if wluma_timer then
+      wluma_timer:set_enabled(false)
+    end
+    wluma_timer = hl.timer(follow_game, { timeout = 500, type = "oneshot" })
+  end)
+end

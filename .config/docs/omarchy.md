@@ -297,6 +297,7 @@ The tracked `wluma/config.toml` does one thing: it excludes the laptop keyboard 
 That stage exists: 5.x runs idle detection over `ext-idle-notify-v1` and dims displays after two minutes, independently of the shell's timers (`BACKLOG.md`, idle dimming during video).
 Everything else is discovered: the ambient light sensor and the `eDP-1` backlight.
 It starts from a guess and learns from manual brightness changes, stored under `~/.local/share/wluma/`.
+It darkens bright pictures in games as in any window, and 5.0.4 has no setting for exceptions, so `hypr/windows.lua` pauses it while a window with Omarchy's `game` tag is fullscreen and focused; a pause made by hand stays.
 It writes the backlight directly and leaves hyprsunset to Hyprland's own API, so those two coexist.
 The bar shows a wluma toggle as an indicator, `omarchy/indicators/Wluma.qml`: it is active while wluma adjusts and hidden until the indicator peek while it is paused, and a click or Super + Alt + Brightness Up runs `wluma toggle --all`, which lasts until the daemon restarts.
 It pauses rather than stops the unit because a stop shortly after a start hangs for seconds (5.0.4 logged a panic on one), and a paused wluma neither adjusts nor learns; the indicator follows `wluma watch --json`.
