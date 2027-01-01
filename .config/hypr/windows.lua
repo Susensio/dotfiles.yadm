@@ -25,6 +25,11 @@ hl.on("window.open", function(w)
   end
 end)
 
+-- Omarchy tags native Steam games by the window's process. When X11 reuses a window's id, Hyprland can report the
+-- process that had it before.
+-- TODO: remove once Hyprland drops the old window in CXWM::handleCreate.
+o.window("^Worms W\\.M\\.D$", { tag = "+game" })
+
 -- wluma darkens bright pictures in games too, and has no exceptions: pause it while a fullscreen game has focus.
 -- The file marks a pause made here, so one made by hand outlives the game.
 local WLUMA_PAUSE = [[f=$XDG_RUNTIME_DIR/wluma-game
