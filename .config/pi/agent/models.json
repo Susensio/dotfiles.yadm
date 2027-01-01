@@ -1,20 +1,5 @@
 {
   "providers": {
-    "openai-codex": {
-      "models": [
-        {
-          "$comment": "Hidden model the auto-reviewer synthesizes ad hoc; registered so alias/reviewer can target it.",
-          "id": "codex-auto-review",
-          "name": "Codex Auto Review",
-          "api": "openai-codex-responses",
-          "reasoning": true,
-          "input": ["text"]
-        }
-      ]
-    },
-    "opencode-go": {
-      "apiKey": "!$PI_CODING_AGENT_DIR/bin/env-key OPENCODE_API_KEY"
-    },
     "google": {
       "apiKey": "!$PI_CODING_AGENT_DIR/bin/env-key GEMINI_API_KEY"
     },

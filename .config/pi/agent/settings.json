@@ -41,7 +41,6 @@
     "claude-bridge/claude-opus-5-6",
     "claude-bridge/claude-sonnet-5-6",
     "claude-bridge/claude-haiku-5-5",
-    "openai-codex/gpt-5.6-terra",
     "google/gemini-4-hydrogen",
     "google/gemini-3.8-flash"
   ],

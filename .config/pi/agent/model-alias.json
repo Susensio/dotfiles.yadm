@@ -1,6 +1,10 @@
 {
   "$comment": "Tier aliases plus the permission reviewer's chain; every entry is a concrete model, since aliases cannot nest. Rung order is ADR-0103's (capability, then turn completion here, then agentic evidence, then price); one paid Go rung per tier (ADR-0125) while Go is subscribed. No prices, caps or scores here — `bin/pi-model-cost` prints them (ADR-0118). Scores read 2026-12-27: Artificial Analysis Intelligence Index v5.1.1. Quota 402/429 is not unavailability (ADR-0131); an unscored free model may hold a tier's last rung and nothing else, for pool independence with no capability claim (ADR-0144). Rejected candidates live in `$bench`: why each is out and what would promote it. The OpenCode Go subscription ended 2026-12-27 (every opencode-go model, free ones included, answers 403), so no chain holds a Go rung; `opencode-go/*` bench entries apply again only after a re-subscription.",
   "$bench": {
+    "openai-codex/gpt-5.6-terra": {
+      "out": "no Codex subscription any more; was the last rung of top and mid before",
+      "promote": "Codex is re-subscribed"
+    },
     "opencode-go/muse-spark-1.3-contributor": {
       "out": "stalls mid-turn here (output stops, user says continue), so turn completion fails",
       "promote": "a later revision streams reliably to completion in this harness"
@@ -210,12 +214,12 @@
       "promote": "the placed sonnet rung disappears"
     },
     "claude-bridge/claude-opus-5-5": {
-      "out": "superseded by claude-opus-5-6 in the same bridge pool; only its 1M context (5-6 has 200K) would separate them",
-      "promote": "turns exceed 5-6's 200K context often enough to need a long-context fallback, or 5-6 disappears"
+      "out": "superseded by claude-opus-5-6 in the same bridge pool, with the same 1M context",
+      "promote": "5-6 disappears"
     },
     "claude-bridge/claude-sonnet-5-5": {
-      "out": "superseded by claude-sonnet-5-6 in the same bridge pool; only its 1M context (5-6 has 200K) would separate them",
-      "promote": "turns exceed 5-6's 200K context often enough to need a long-context fallback, or 5-6 disappears"
+      "out": "superseded by claude-sonnet-5-6 in the same bridge pool, with the same 1M context",
+      "promote": "5-6 disappears"
     },
     "claude-bridge/claude-mythos-5-1": {
       "out": "refused: a one-token probe says the model may not exist or is inaccessible",
@@ -240,13 +244,11 @@
   },
   "top": [
     "claude-bridge/claude-opus-5-6",
-    "google/gemini-4-hydrogen",
-    "openai-codex/gpt-5.6-terra"
+    "google/gemini-4-hydrogen"
   ],
   "mid": [
     "claude-bridge/claude-sonnet-5-6",
-    "google/gemini-3.8-flash",
-    "openai-codex/gpt-5.6-terra"
+    "google/gemini-3.8-flash"
   ],
   "cheap": [
     "claude-bridge/claude-haiku-5-5",
@@ -256,8 +258,7 @@
   "reviewer": {
     "targets": [
       "google/gemini-3.5-flash-lite",
-      "claude-bridge/claude-haiku-5-5",
-      "openai-codex/codex-auto-review"
+      "claude-bridge/claude-haiku-5-5"
     ],
     "timeouts": {
       "firstEventMs": 30000
